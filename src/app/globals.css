@@ -1,0 +1,355 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-vazir), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-lalezar), var(--font-vazir), ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-heading: var(--font-vazir), ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Vihan brand palette: orange + milk + cream + warm dark */
+  --color-coral: #f4502c;
+  --color-coral-dark: #d63d1c;
+  --color-coral-soft: #ffe3d5;
+  --color-apricot: #ff9a6c;
+  --color-ink: #1f1915;
+  --color-ink-soft: #3a302a;
+  --color-cream: #fff9f1;
+  --color-sand: #f6e9d8;
+  --color-milk: #fffdfa;
+
+  --animate-marquee: marquee var(--marquee-duration, 45s) linear infinite;
+  --animate-marquee-reverse: marquee-reverse var(--marquee-duration, 45s) linear infinite;
+  --animate-floaty: floaty 6s ease-in-out infinite;
+  --animate-spin-slow: spin 18s linear infinite;
+  --animate-wall-up: wall-up var(--wall-duration, 46s) linear infinite;
+  --animate-wall-down: wall-down var(--wall-duration, 46s) linear infinite;
+  --animate-glow: glow-drift 14s ease-in-out infinite;
+}
+
+:root {
+  --background: #fff9f1;
+  --foreground: #1f1915;
+  --card: #fffdfa;
+  --card-foreground: #1f1915;
+  --popover: #fffdfa;
+  --popover-foreground: #1f1915;
+  --primary: #f4502c;
+  --primary-foreground: #fffdfa;
+  --secondary: #f6e9d8;
+  --secondary-foreground: #1f1915;
+  --muted: #f9efe2;
+  --muted-foreground: #7b6f66;
+  --accent: #f6e9d8;
+  --accent-foreground: #1f1915;
+  --destructive: #c8321a;
+  --border: #f0e2d0;
+  --input: #e8d7c2;
+  --ring: #f4502c;
+  --chart-1: #f4502c;
+  --chart-2: #1f1915;
+  --chart-3: #ff9a6c;
+  --chart-4: #f6e9d8;
+  --chart-5: #ffe3d5;
+  --radius: 1rem;
+  --header-h: 6.75rem;
+  --sidebar: #fff9f1;
+  --sidebar-foreground: #1f1915;
+  --sidebar-primary: #f4502c;
+  --sidebar-primary-foreground: #fffdfa;
+  --sidebar-accent: #f6e9d8;
+  --sidebar-accent-foreground: #1f1915;
+  --sidebar-border: #f0e2d0;
+  --sidebar-ring: #f4502c;
+}
+
+@keyframes wall-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-25%);
+  }
+}
+
+@keyframes wall-down {
+  from {
+    transform: translateY(-25%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes glow-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(6%, -8%) scale(1.15);
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes marquee-reverse {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media print {
+  header,
+  footer,
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  article header {
+    display: block !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  main {
+    padding-top: 0 !important;
+  }
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: translateY(-14px) rotate(calc(var(--tilt, 0deg) + 1.5deg));
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "ss01";
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: #f4502c;
+    color: #fff;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+}
+
+@utility container-x {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 84rem;
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility text-stroke {
+  -webkit-text-stroke: 1.5px currentColor;
+  -webkit-text-fill-color: transparent;
+}
+
+@utility pause-on-hover {
+  &:hover * {
+    animation-play-state: paused;
+  }
+}
+
+/* subtle dotted paper texture used on a few sections */
+@utility bg-dots {
+  background-image: radial-gradient(rgba(31, 25, 21, 0.08) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* ---------- store map (Leaflet) ---------- */
+.vihan-map.leaflet-container {
+  background: #f6e9d8;
+  font-family: inherit;
+}
+/* tint the OpenStreetMap tiles into the warm cream / ink palette */
+.vihan-map .leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.55) saturate(1.15) hue-rotate(-14deg) brightness(1.04) contrast(0.9);
+}
+.vihan-map .leaflet-control-zoom {
+  margin: 0 1.25rem 1.5rem 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 1rem;
+  box-shadow: 0 14px 30px -14px rgba(31, 25, 21, 0.5);
+}
+.vihan-map .leaflet-control-zoom a {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: #fffdfa;
+  color: #1f1915;
+  font-size: 1.25rem;
+  line-height: 2.75rem;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.vihan-map .leaflet-control-zoom a:hover {
+  background: #f4502c;
+  color: #fff;
+}
+.vihan-map .leaflet-control-attribution {
+  border-start-end-radius: 0.75rem;
+  background: rgba(255, 253, 250, 0.85);
+  font-size: 10px;
+}
+.vihan-pin {
+  position: relative;
+  width: 52px;
+  height: 52px;
+}
+.vihan-pin-body {
+  position: absolute;
+  inset: 0;
+  border: 4px solid #fffdfa;
+  border-radius: 50% 50% 50% 0;
+  background: #f4502c;
+  box-shadow: 0 14px 26px -8px rgba(244, 80, 44, 0.75);
+  transform: rotate(-45deg);
+  animation: pin-bob 2.4s ease-in-out infinite;
+}
+.vihan-pin-body::after {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  background: #fffdfa;
+  content: "";
+}
+.vihan-pin-pulse {
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border-radius: 50%;
+  background: rgba(244, 80, 44, 0.45);
+  animation: pin-pulse 2.4s ease-out infinite;
+}
+.vihan-pin-pulse-2 {
+  animation-delay: 1.2s;
+}
+@keyframes pin-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(4.2);
+  }
+}
+@keyframes pin-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-45deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
