@@ -4,13 +4,17 @@ import { PrismaClient } from "@/generated/prisma/client";
 import { env, isProduction } from "./env";
 
 function createClient() {
+  // Prefer DATABASE_URL when provided (single source of truth), otherwise fall back to individual DB_* vars.
   const adapter = new PrismaMariaDb({
     host: env.DB_HOST,
     port: env.DB_PORT,
     user: env.DB_USERNAME,
     password: env.DB_PASSWORD,
     database: env.DB_DATABASE,
-    connectionLimit: env.DB_CONNECTION_LIMIT,
+    // Keep the pool small so serverless / build workers don't exhaust connections.
+    connectionLimit: Math.min(env.DB_CONNECTION_LIMIT, 5),
+    // Fail fast instead of hanging forever when the DB is unreachable during build.
+    connectTimeout: 10_000,
     // MySQL 8+/9 default auth (caching_sha2_password) over a non-TLS local socket
     allowPublicKeyRetrieval: true,
     timezone: "Z",

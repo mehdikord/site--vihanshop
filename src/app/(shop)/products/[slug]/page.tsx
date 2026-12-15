@@ -12,9 +12,15 @@ import { getSiteInfo } from "@/lib/server/settings";
 import { toFa } from "@/lib/format";
 
 export async function generateStaticParams() {
-  const slugs = await getProductSlugs();
-  // at least one entry is required; an unknown slug simply renders the 404 page
-  return slugs.length ? slugs.map((slug) => ({ slug })) : [{ slug: "_" }];
+  try {
+    const slugs = await getProductSlugs();
+    // at least one entry is required; an unknown slug simply renders the 404 page
+    return slugs.length ? slugs.map((slug) => ({ slug })) : [{ slug: "_" }];
+  } catch {
+    // Database unreachable at build time — prerender nothing dynamically.
+    // Unknown slugs will hit the notFound() path below at request time.
+    return [{ slug: "_" }];
+  }
 }
 
 const decode = (slug: string) => {
