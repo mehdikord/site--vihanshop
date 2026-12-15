@@ -5,7 +5,7 @@ import { TAGS } from "@/lib/cache-tags";
 import { faDate } from "@/lib/format";
 import { mediaUrl } from "@/lib/media";
 import type { CategoryItem, CartProduct, Product, ProductSummary, Review, ShippingOption, Testimonial } from "@/lib/types";
-import { db } from "./db";
+import { db, dbOrEmpty } from "./db";
 import { sanitizeRichText } from "./html";
 
 /* ------------------------------------------------------------------ */
@@ -231,10 +231,14 @@ export async function getCatalog(filters: CatalogFilters) {
   if (filters.deal) and.push({ discountPercent: { gt: 0 } });
   const where: Prisma.ProductWhereInput = { AND: and };
 
-  const total = await db.product.count({ where });
-  const pageCount = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE));
-  const page = Math.min(filters.page, pageCount);
-  const rows = await db.product.findMany({ where, orderBy: orderBy[filters.sort], skip: (page - 1) * CATALOG_PAGE_SIZE, take: CATALOG_PAGE_SIZE, select: summarySelect });
+  const result = await dbOrEmpty(async () => {
+    const total = await db.product.count({ where });
+    const pageCount = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE));
+    const page = Math.min(filters.page, pageCount);
+    const rows = await db.product.findMany({ where, orderBy: orderBy[filters.sort], skip: (page - 1) * CATALOG_PAGE_SIZE, take: CATALOG_PAGE_SIZE, select: summarySelect });
+    return { total, page, pageCount, rows };
+  }, { total: 0, page: 1, pageCount: 1, rows: [] as SummaryRow[] });
+  const { total, page, pageCount, rows } = result;
 
   return { items: rows.map(toSummary), total, page, pageCount };
 }
@@ -247,10 +251,10 @@ export async function getCatalogFacets() {
   cacheLife("hours");
 
   const [categories, materials, colors, bounds] = await Promise.all([
-    getCategories(),
-    db.material.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { name: true, _count: { select: { products: { where: published } } } } }),
-    db.color.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { name: true, hex: true, _count: { select: { products: { where: published } } } } }),
-    db.product.aggregate({ where: published, _min: { finalPrice: true }, _max: { finalPrice: true } }),
+    dbOrEmpty(() => getCategories(), []),
+    dbOrEmpty(() => db.material.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { name: true, _count: { select: { products: { where: published } } } } }), []),
+    dbOrEmpty(() => db.color.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { name: true, hex: true, _count: { select: { products: { where: published } } } } }), []),
+    dbOrEmpty(() => db.product.aggregate({ where: published, _min: { finalPrice: true }, _max: { finalPrice: true } }), { _min: { finalPrice: null }, _max: { finalPrice: null } }),
   ]);
 
   const min = Math.floor((bounds._min.finalPrice ?? 0) / 100000) * 100000;
@@ -278,7 +282,7 @@ export async function getProductSlugs(limit = 200): Promise<string[]> {
   "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
-  const rows = await db.product.findMany({ where: published, orderBy: { soldCount: "desc" }, take: limit, select: { slug: true } });
+  const rows = await dbOrEmpty(() => db.product.findMany({ where: published, orderBy: { soldCount: "desc" }, take: limit, select: { slug: true } }), []);
   return rows.map((r) => r.slug);
 }
 
@@ -288,7 +292,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   cacheLife("hours");
 
   if (!slug || slug.length > 220) return null;
-  const row = await db.product.findFirst({
+  const row = await dbOrEmpty(() => db.product.findFirst({
     where: { ...published, slug },
     select: {
       ...summarySelect,
@@ -300,7 +304,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       metaDescription: true,
       brand: { select: { name: true, slug: true, isActive: true } },
     },
-  });
+  }), null);
   if (!row) return null;
 
   const features = Array.isArray(row.features) ? row.features.filter((f): f is string => typeof f === "string") : [];
@@ -325,20 +329,20 @@ export async function getSimilar(product: Pick<Product, "id" | "category" | "mat
   cacheTag(TAGS.catalog);
   cacheLife("hours");
 
-  const same = await db.product.findMany({
+  const same = await dbOrEmpty(() => db.product.findMany({
     where: { ...published, category: { slug: product.category, isActive: true }, id: { not: BigInt(product.id) } },
     orderBy: { soldCount: "desc" },
     take: limit,
     select: summarySelect,
-  });
+  }), []);
   let rows = same;
   if (rows.length < limit && product.material) {
-    const others = await db.product.findMany({
+    const others = await dbOrEmpty(() => db.product.findMany({
       where: { ...published, material: { name: product.material }, category: { slug: { not: product.category }, isActive: true } },
       orderBy: { soldCount: "desc" },
       take: limit - rows.length,
       select: summarySelect,
-    });
+    }), []);
     rows = [...rows, ...others];
   }
   return rows.map(toSummary);
@@ -353,8 +357,8 @@ export async function getProductReviews(productId: number): Promise<ReviewSummar
 
   const where = { productId: BigInt(productId), status: "approved" } satisfies Prisma.ProductReviewWhereInput;
   const [rows, groups] = await Promise.all([
-    db.productReview.findMany({ where, orderBy: { createdAt: "desc" }, take: 30 }),
-    db.productReview.groupBy({ by: ["rating"], where, _count: { _all: true } }),
+    dbOrEmpty(() => db.productReview.findMany({ where, orderBy: { createdAt: "desc" }, take: 30 }), []),
+    dbOrEmpty(() => db.productReview.groupBy({ by: ["rating"], where, _count: { _all: true } }), []),
   ]);
   return {
     reviews: rows.map((r) => ({

@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { TAGS } from "@/lib/cache-tags";
 import { mediaUrl } from "@/lib/media";
-import { db } from "./db";
+import { db, dbOrEmpty } from "./db";
 import { sanitizeRichText, stripHtml } from "./html";
 
 export type PostCard = {
@@ -111,7 +111,7 @@ export async function getPostSlugs(limit = 200): Promise<string[]> {
   "use cache";
   cacheTag(TAGS.blog);
   cacheLife("hours");
-  const rows = await db.post.findMany({ where: live(), orderBy: { publishedAt: "desc" }, take: limit, select: { slug: true } });
+  const rows = await dbOrEmpty(() => db.post.findMany({ where: live(), orderBy: { publishedAt: "desc" }, take: limit, select: { slug: true } }), []);
   return rows.map((r) => r.slug);
 }
 
@@ -121,10 +121,10 @@ export async function getPostBySlug(slug: string): Promise<PostDetail | null> {
   cacheLife("hours");
 
   if (!slug || slug.length > 220) return null;
-  const row = await db.post.findFirst({
+  const row = await dbOrEmpty(() => db.post.findFirst({
     where: { ...live(), slug },
     select: { ...cardSelect, metaTitle: true, metaDescription: true, author: { select: { name: true } } },
-  });
+  }), null);
   if (!row) return null;
   return {
     ...toCard(row),
@@ -140,13 +140,13 @@ export async function getRelatedPosts(post: Pick<PostCard, "id" | "category">, l
   cacheTag(TAGS.blog);
   cacheLife("hours");
 
-  const rows = await db.post.findMany({
+  const rows = await dbOrEmpty(() => db.post.findMany({
     where: { ...live(), id: { not: BigInt(post.id) } },
     // same category first, then the newest
     orderBy: [{ publishedAt: "desc" }],
     take: 12,
     select: cardSelect,
-  });
+  }), []);
   const cards = rows.map(toCard);
   const same = cards.filter((c) => post.category && c.category?.slug === post.category.slug);
   const rest = cards.filter((c) => !same.includes(c));
