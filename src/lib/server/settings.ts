@@ -10,7 +10,12 @@ export async function getSettings(): Promise<Settings> {
   cacheTag(TAGS.settings);
   cacheLife("days");
 
-  const rows = await db.setting.findMany({ where: { key: { in: Object.keys(settingSchemas) } } });
+  let rows: Array<{ key: string; value: unknown }> = [];
+  try {
+    rows = await db.setting.findMany({ where: { key: { in: Object.keys(settingSchemas) } } });
+  } catch {
+    // DB unavailable at build time — return defaults only so the build doesn't crash.
+  }
   const byKey = new Map(rows.map((r) => [r.key, r.value]));
   const groups = Object.keys(settingSchemas) as SettingGroup[];
   return Object.fromEntries(groups.map((g) => [g, readGroup(g, byKey.get(g))])) as Settings;

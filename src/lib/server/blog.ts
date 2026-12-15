@@ -65,10 +65,19 @@ export async function getPostCategories() {
   "use cache";
   cacheTag(TAGS.blog);
   cacheLife("hours");
-  const rows = await db.postCategory.findMany({
-    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-    select: { name: true, slug: true, description: true, _count: { select: { posts: { where: live() } } } },
-  });
+
+  const rows = await (async () => {
+    try {
+      return await db.postCategory.findMany({
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        select: { name: true, slug: true, description: true, _count: { select: { posts: { where: live() } } } },
+      });
+    } catch {
+      // DB unavailable at build time — return empty categories.
+      return [];
+    }
+  })();
+
   return rows.filter((c) => c._count.posts > 0).map((c) => ({ name: c.name, slug: c.slug, description: c.description ?? "", count: c._count.posts }));
 }
 
@@ -78,16 +87,23 @@ export async function getPosts({ page = 1, category = "" }: { page?: number; cat
   cacheLife("hours");
 
   const where: Prisma.PostWhereInput = { ...live(), ...(category && { category: { slug: category } }) };
-  const total = await db.post.count({ where });
+
+  let total = 0;
+  let rows: CardRow[] = [];
+  try {
+    total = await db.post.count({ where });
+    rows = await db.post.findMany({
+      where,
+      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * BLOG_PAGE_SIZE,
+      take: BLOG_PAGE_SIZE,
+      select: cardSelect,
+    });
+  } catch {
+    // DB unavailable at build time — return empty page.
+  }
   const pageCount = Math.max(1, Math.ceil(total / BLOG_PAGE_SIZE));
   const current = Math.min(Math.max(1, page), pageCount);
-  const rows = await db.post.findMany({
-    where,
-    orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
-    skip: (current - 1) * BLOG_PAGE_SIZE,
-    take: BLOG_PAGE_SIZE,
-    select: cardSelect,
-  });
   return { items: rows.map(toCard), total, page: current, pageCount };
 }
 

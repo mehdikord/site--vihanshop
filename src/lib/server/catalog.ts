@@ -81,24 +81,33 @@ export async function getCategories(): Promise<CategoryItem[]> {
 
   // top-level categories with their sub categories; counts include the whole subtree
   const countSelect = { _count: { select: { products: { where: { status: "published" } } } } } satisfies Prisma.CategorySelect;
-  const rows = await db.category.findMany({
-    where: { isActive: true, parentId: null },
-    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-    select: {
-      id: true,
-      slug: true,
-      name: true,
-      tagline: true,
-      tone: true,
-      image: { select: { path: true } },
-      ...countSelect,
-      children: {
-        where: { isActive: true },
+
+  const rows = await (async () => {
+    try {
+      return await db.category.findMany({
+        where: { isActive: true, parentId: null },
         orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        select: { slug: true, name: true, ...countSelect },
-      },
-    },
-  });
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          tagline: true,
+          tone: true,
+          image: { select: { path: true } },
+          ...countSelect,
+          children: {
+            where: { isActive: true },
+            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+            select: { slug: true, name: true, ...countSelect },
+          },
+        },
+      });
+    } catch {
+      // DB unavailable at build time — return empty categories.
+      return [];
+    }
+  })();
+
   return rows.map((c) => {
     const children = c.children.map((s) => ({ slug: s.slug, name: s.name, productCount: s._count.products }));
     return {
@@ -122,7 +131,14 @@ export async function getBestsellers(limit = 10): Promise<ProductSummary[]> {
   "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
-  const rows = await db.product.findMany({ where: { ...published, isBestseller: true }, orderBy: { soldCount: "desc" }, take: limit, select: summarySelect });
+  const rows = await (async () => {
+    try {
+      return await db.product.findMany({ where: { ...published, isBestseller: true }, orderBy: { soldCount: "desc" }, take: limit, select: summarySelect });
+    } catch {
+      // DB unavailable at build time — return empty list.
+      return [];
+    }
+  })();
   return rows.map(toSummary);
 }
 
@@ -130,7 +146,14 @@ export async function getNewArrivals(limit = 8): Promise<ProductSummary[]> {
   "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
-  const rows = await db.product.findMany({ where: { ...published, isNew: true }, orderBy: { createdAt: "desc" }, take: limit, select: summarySelect });
+  const rows = await (async () => {
+    try {
+      return await db.product.findMany({ where: { ...published, isNew: true }, orderBy: { createdAt: "desc" }, take: limit, select: summarySelect });
+    } catch {
+      // DB unavailable at build time — return empty list.
+      return [];
+    }
+  })();
   return rows.map(toSummary);
 }
 
@@ -139,12 +162,19 @@ export async function getDeals(limit = 4): Promise<ProductSummary[]> {
   cacheTag(TAGS.catalog);
   cacheLife("minutes");
   const now = new Date();
-  const rows = await db.product.findMany({
-    where: { ...published, isDeal: true, stock: { gt: 0 }, OR: [{ dealEndsAt: null }, { dealEndsAt: { gt: now } }] },
-    orderBy: { discountPercent: "desc" },
-    take: limit,
-    select: summarySelect,
-  });
+  const rows = await (async () => {
+    try {
+      return await db.product.findMany({
+        where: { ...published, isDeal: true, stock: { gt: 0 }, OR: [{ dealEndsAt: null }, { dealEndsAt: { gt: now } }] },
+        orderBy: { discountPercent: "desc" },
+        take: limit,
+        select: summarySelect,
+      });
+    } catch {
+      // DB unavailable at build time — return empty list.
+      return [];
+    }
+  })();
   return rows.map(toSummary);
 }
 
@@ -370,7 +400,14 @@ export async function getTestimonials(): Promise<Testimonial[]> {
   "use cache";
   cacheTag(TAGS.testimonials);
   cacheLife("days");
-  const rows = await db.testimonial.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+  const rows = await (async () => {
+    try {
+      return await db.testimonial.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+    } catch {
+      // DB unavailable at build time — return empty list.
+      return [];
+    }
+  })();
   return rows.map((t) => ({ name: t.name, city: t.city ?? "", rating: t.rating, text: t.text, product: t.productName ?? "", tone: t.tone }));
 }
 
@@ -378,6 +415,13 @@ export async function getShippingOptions(): Promise<ShippingOption[]> {
   "use cache";
   cacheTag(TAGS.shipping);
   cacheLife("days");
-  const rows = await db.shippingMethod.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+  const rows = await (async () => {
+    try {
+      return await db.shippingMethod.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+    } catch {
+      // DB unavailable at build time — return empty list.
+      return [];
+    }
+  })();
   return rows.map((m) => ({ id: m.code, title: m.title, desc: m.description ?? "", price: m.price, eta: m.eta ?? "" }));
 }

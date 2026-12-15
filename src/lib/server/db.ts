@@ -3,14 +3,54 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "@/generated/prisma/client";
 import { env, isProduction } from "./env";
 
+/**
+ * Safely URL-decode a value. Plain passwords without `%` sequences pass through unchanged;
+ * malformed sequences fall back to the raw value instead of throwing.
+ */
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * Parse DATABASE_URL (e.g. mysql://user:pass@host:port/db) into adapter config.
+ * The WHATWG URL API automatically decodes username & password, which fixes the
+ * URL-encoded password problem in production .env files.
+ */
+function parseDatabaseUrl(): {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+} | null {
+  if (!env.DATABASE_URL) return null;
+  try {
+    const parsed = new URL(env.DATABASE_URL);
+    return {
+      host: parsed.hostname,
+      port: parsed.port ? Number(parsed.port) : 3306,
+      user: parsed.username,
+      password: parsed.password,
+      database: parsed.pathname.replace(/^\//, ""),
+    };
+  } catch {
+    return null;
+  }
+}
+
 function createClient() {
-  // Prefer DATABASE_URL when provided (single source of truth), otherwise fall back to individual DB_* vars.
+  // Prefer DATABASE_URL (single source of truth, auto-decoded password), else individual DB_* vars.
+  const urlConfig = parseDatabaseUrl();
   const adapter = new PrismaMariaDb({
-    host: env.DB_HOST,
-    port: env.DB_PORT,
-    user: env.DB_USERNAME,
-    password: env.DB_PASSWORD,
-    database: env.DB_DATABASE,
+    host: urlConfig?.host ?? env.DB_HOST,
+    port: urlConfig?.port ?? env.DB_PORT,
+    user: urlConfig?.user ?? env.DB_USERNAME,
+    password: urlConfig?.password ?? safeDecode(env.DB_PASSWORD),
+    database: urlConfig?.database ?? env.DB_DATABASE,
     // Keep the pool small so serverless / build workers don't exhaust connections.
     connectionLimit: Math.min(env.DB_CONNECTION_LIMIT, 5),
     // Fail fast instead of hanging forever when the DB is unreachable during build.
