@@ -8,21 +8,21 @@ import { useGSAP } from "@gsap/react";
 import { ArrowLeft, Gift, PartyPopper, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { QuantityStepper } from "@/components/product/quantity-stepper";
-import { getBestsellers } from "@/lib/data/products";
-import { useCart, useCartSummary } from "@/lib/store";
+import { MAX_QTY_PER_ITEM, useCart } from "@/lib/store";
+import { useCartSummary, useSite } from "@/components/site-provider";
+import { toCartProduct, type ProductSummary } from "@/lib/types";
 import { formatNumber, formatPrice, toFa } from "@/lib/format";
 
 gsap.registerPlugin(useGSAP);
 
-const suggestionsPool = getBestsellers(12);
-
-export function CartDrawer() {
+export function CartDrawer({ suggestions: suggestionsPool }: { suggestions: ProductSummary[] }) {
   const isOpen = useCart((s) => s.isOpen);
   const setOpen = useCart((s) => s.setOpen);
   const setQty = useCart((s) => s.setQty);
   const remove = useCart((s) => s.remove);
   const add = useCart((s) => s.add);
   const { lines, count, subtotal, discount, total, freeShippingLeft, freeShippingProgress } = useCartSummary();
+  const maxQty = useSite().maxQtyPerItem;
   const scope = useRef<HTMLDivElement>(null);
 
   const suggestions = suggestionsPool
@@ -151,7 +151,7 @@ export function CartDrawer() {
                       onClick={close}
                       className="relative size-24 shrink-0 overflow-hidden rounded-2xl bg-muted"
                     >
-                      <Image src={product.images[0]} alt={product.name} fill sizes="96px" className="object-cover" />
+                      {product.image && <Image src={product.image} alt={product.name} fill sizes="96px" className="object-cover" />}
                       {product.discount > 0 && (
                         <span className="absolute start-1.5 top-1.5 rounded-full bg-coral px-1.5 py-0.5 text-[0.65rem] font-extrabold text-white">
                           {toFa(product.discount)}٪
@@ -177,14 +177,13 @@ export function CartDrawer() {
                         </button>
                       </div>
                       <span className="mt-0.5 flex items-center gap-1.5 text-[0.7rem] text-muted-foreground">
-                        <span className="size-2.5 rounded-full border border-black/10" style={{ background: product.color.hex }} />
-                        {product.color.name} · {product.material}
+                        {product.categoryName}
                       </span>
                       <div className="mt-auto flex items-end justify-between pt-2">
                         <QuantityStepper
                           size="sm"
                           value={qty}
-                          max={Math.min(product.stock, 10)}
+                          max={Math.min(product.stock, maxQty, MAX_QTY_PER_ITEM)}
                           removable
                           onChange={(v) => setQty(product.id, v)}
                         />
@@ -206,10 +205,10 @@ export function CartDrawer() {
                       {suggestions.map((p) => (
                         <div key={p.id} className="flex w-36 shrink-0 flex-col rounded-2xl bg-milk p-2">
                           <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
-                            <Image src={p.images[0]} alt={p.name} fill sizes="144px" className="object-cover" />
+                            {p.images[0] && <Image src={p.images[0]} alt={p.name} fill sizes="144px" className="object-cover" />}
                             <button
                               type="button"
-                              onClick={() => add(p.id)}
+                              onClick={() => add(toCartProduct(p))}
                               aria-label={`افزودن ${p.name} به سبد`}
                               className="absolute bottom-1.5 start-1.5 grid size-8 place-items-center rounded-full bg-milk text-ink shadow transition hover:bg-coral hover:text-white active:scale-90"
                             >

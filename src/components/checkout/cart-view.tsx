@@ -8,21 +8,21 @@ import { useGSAP } from "@gsap/react";
 import { ArrowLeft, BadgePercent, PartyPopper, ShieldCheck, ShoppingBag, Trash2, Truck, Undo2 } from "lucide-react";
 import { QuantityStepper } from "@/components/product/quantity-stepper";
 import { ProductCard } from "@/components/product/product-card";
-import { getBestsellers } from "@/lib/data/products";
-import { FREE_SHIPPING_THRESHOLD, useCart, useCartSummary } from "@/lib/store";
+import { useCartSummary, useSite } from "@/components/site-provider";
+import { MAX_QTY_PER_ITEM, useCart } from "@/lib/store";
+import type { ProductSummary } from "@/lib/types";
 import { formatNumber, formatPrice, toFa } from "@/lib/format";
 import { CheckoutSteps } from "./steps";
 
 gsap.registerPlugin(useGSAP);
 
-const picks = getBestsellers(8);
-
-export function CartView() {
+export function CartView({ picks }: { picks: ProductSummary[] }) {
   const scope = useRef<HTMLDivElement>(null);
   const setQty = useCart((s) => s.setQty);
   const remove = useCart((s) => s.remove);
   const clear = useCart((s) => s.clear);
-  const { lines, count, subtotal, discount, total, freeShippingLeft, freeShippingProgress, hydrated } = useCartSummary();
+  const { lines, count, subtotal, discount, total, freeShippingThreshold, freeShippingLeft, freeShippingProgress, hydrated } = useCartSummary();
+  const maxQty = useSite().maxQtyPerItem;
 
   useGSAP(
     () => {
@@ -102,6 +102,7 @@ export function CartView() {
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_24rem] lg:gap-8">
         <div className="space-y-4">
           {/* free shipping */}
+          {freeShippingThreshold > 0 && (
           <div data-line className="relative overflow-hidden rounded-[1.75rem] bg-ink p-5 text-white md:px-7">
             <span className="absolute -start-10 -top-14 size-40 rounded-full bg-coral/70 blur-3xl" />
             <p className="relative flex items-center gap-2 text-sm font-bold">
@@ -129,9 +130,10 @@ export function CartView() {
             </div>
             <div className="relative mt-2 flex justify-between text-[0.7rem] text-white/60">
               <span>۰</span>
-              <span>{formatPrice(FREE_SHIPPING_THRESHOLD)}</span>
+              <span>{formatPrice(freeShippingThreshold)}</span>
             </div>
           </div>
+          )}
 
           {lines.map(({ product, qty, lineTotal, lineOriginal }) => (
             <article
@@ -141,7 +143,7 @@ export function CartView() {
             >
               <Link href={`/products/${product.slug}`} className="relative aspect-square w-28 shrink-0 overflow-hidden rounded-[1.5rem] bg-muted md:w-40">
                 <Image
-                  src={product.images[0]}
+                  src={product.image || "/images/banners/vases.webp"}
                   alt={product.name}
                   fill
                   sizes="160px"
@@ -173,18 +175,17 @@ export function CartView() {
                 </div>
 
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-cream px-2.5 py-1">
-                    <span className="size-3 rounded-full border border-black/10" style={{ background: product.color.hex }} />
-                    {product.color.name}
-                  </span>
-                  <span className="rounded-full bg-cream px-2.5 py-1">{product.material}</span>
+                  {product.stock > 0 && product.stock <= qty && (
+                    <span className="rounded-full bg-coral/10 px-2.5 py-1 font-bold text-coral">آخرین موجودی</span>
+                  )}
+                  {product.stock <= 0 && <span className="rounded-full bg-ink px-2.5 py-1 font-bold text-white">ناموجود شد</span>}
                   <span className="hidden items-center gap-1 rounded-full bg-sand px-2.5 py-1 font-semibold text-ink sm:inline-flex">
                     <ShieldCheck className="size-3.5" /> ضمانت سلامت
                   </span>
                 </div>
 
                 <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-4">
-                  <QuantityStepper value={qty} max={Math.min(product.stock, 10)} removable onChange={(v) => setQty(product.id, v)} />
+                  <QuantityStepper value={qty} max={Math.max(1, Math.min(product.stock, maxQty, MAX_QTY_PER_ITEM))} removable onChange={(v) => setQty(product.id, v)} />
                   <div className="text-end leading-tight">
                     {product.discount > 0 && <span className="text-xs text-muted-foreground line-through">{formatNumber(lineOriginal)}</span>}
                     <p className="text-xl font-black text-ink">

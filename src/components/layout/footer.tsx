@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Clock, MapPin, Phone, Send, ShieldCheck } from "lucide-react";
-import { site } from "@/lib/site";
-import { categories } from "@/lib/data/categories";
+import type { SiteInfo } from "@/lib/settings";
+import type { CategoryItem } from "@/lib/types";
 import { InstagramIcon, Logo } from "./logo";
 
 const quick = [
@@ -9,13 +9,14 @@ const quick = [
   { href: "/products?sort=bestselling", label: "پرفروش‌ترین‌ها" },
   { href: "/products?sort=newest", label: "جدیدترین‌ها" },
   { href: "/products?deal=1", label: "تخفیف‌های ویژه" },
+  { href: "/blog", label: "وبلاگ" },
   { href: "/about", label: "درباره ما" },
   { href: "/contact", label: "تماس با ما" },
   { href: "/cart", label: "سبد خرید" },
-  { href: "/login", label: "ورود | ثبت‌نام" },
+  { href: "/users", label: "حساب کاربری" },
 ];
 
-export function Footer() {
+export function Footer({ site, categories }: { site: SiteInfo; categories: CategoryItem[] }) {
   return (
     <footer id="footer" className="relative mt-auto overflow-hidden bg-ink text-cream">
       {/* giant wordmark */}
@@ -30,7 +31,7 @@ export function Footer() {
         <div>
           <Logo light />
           <p className="mt-5 max-w-sm text-sm leading-7 text-cream/70">
-            خانه و آشپزخانه‌ای زیبا با محصولات ما. ویهان شاپ مجموعه‌ای دست‌چین‌شده از اکسسوری منزل، لوازم آشپزخانه و
+            {site.slogan}. ویهان شاپ مجموعه‌ای دست‌چین‌شده از اکسسوری منزل، لوازم آشپزخانه و
             قطعات دکوراتیو را با ضمانت سلامت و اصالت کالا به سراسر ایران ارسال می‌کند.
           </p>
           <a
@@ -42,7 +43,7 @@ export function Footer() {
             <span className="grid size-9 place-items-center rounded-full bg-gradient-to-tr from-apricot to-coral">
               <InstagramIcon />
             </span>
-            <span dir="ltr">@vihanshopcom</span>
+            <span dir="ltr">{site.instagram.handle}</span>
           </a>
         </div>
 
@@ -105,7 +106,7 @@ export function Footer() {
 
       <div className="relative border-t border-white/10">
         <div className="container-x flex flex-col items-center justify-between gap-3 py-6 text-xs text-cream/55 sm:flex-row">
-          <p>© ۱۴۰۵ ویهان شاپ — تمامی حقوق محفوظ است.</p>
+          <p>© {site.name} — تمامی حقوق محفوظ است.</p>
           <p>ساخته‌شده با عشق برای خانه‌های زیبا</p>
         </div>
       </div>

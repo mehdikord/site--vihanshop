@@ -4,12 +4,11 @@ import { useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, BadgeCheck, MessageCircleHeart, Quote } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import { Stars } from "@/components/product/price";
-import { testimonials } from "@/lib/data/reviews";
+import type { Testimonial } from "@/lib/types";
 import { pad2, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const SLIDE_MS = 6500;
-const average = testimonials.reduce((s, t) => s + t.rating, 0) / testimonials.length;
 
 function subscribeReducedMotion(cb: () => void) {
   const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -23,11 +22,14 @@ const getReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduc
  * The active progress segment is a CSS animation; when it ends the next quote shows,
  * so hovering (which pauses the animation) also pauses the rotation.
  */
-export function Testimonials() {
+export function Testimonials({ testimonials }: { testimonials: Testimonial[] }) {
   const [index, setIndex] = useState(0);
+  const average = testimonials.length ? testimonials.reduce((s, x) => s + x.rating, 0) / testimonials.length : 0;
   const reduced = useSyncExternalStore(subscribeReducedMotion, getReducedMotion, () => true);
   const t = testimonials[index];
   const go = (i: number) => setIndex((i + testimonials.length) % testimonials.length);
+
+  if (!t) return null;
 
   return (
     <section className="container-x py-16 md:py-24" id="testimonials">

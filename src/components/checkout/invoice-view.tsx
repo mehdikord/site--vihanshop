@@ -1,14 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ArrowLeft, ArrowRight, Check, CreditCard, FileText, Landmark, Loader2, Lock, MapPin, Phone, Printer, Truck, User, WalletCards } from "lucide-react";
 import { toast } from "sonner";
 import { LogoMark } from "@/components/layout/logo";
-import { paymentMethods, shippingCost, shippingMethods, summarize, useCart, useCartSummary, useCheckout, type CartSummary, type Order } from "@/lib/store";
+import { useCartSummary, useSite } from "@/components/site-provider";
+import { placeOrderAction, type PlacedOrder } from "@/app/(shop)/_actions/order";
+import { paymentMethods, paymentMethodTitle, type PaymentMethodId } from "@/lib/order-meta";
+import { shippingCost, useCart, useCheckout } from "@/lib/store";
+import type { ShippingOption } from "@/lib/types";
+import { faDateTime } from "@/lib/format";
 import { formatNumber, formatPrice, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CheckoutSteps } from "./steps";
@@ -17,18 +23,15 @@ gsap.registerPlugin(useGSAP);
 
 const payIcons: Record<string, typeof CreditCard> = { online: CreditCard, snapppay: WalletCards, card: Landmark };
 
-const faDate = (iso: string) =>
-  new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-
-type Paid = { summary: CartSummary; order: Order; payable: number; tracking: string; method: string };
-
-export function InvoiceView() {
+export function InvoiceView({ shippingOptions }: { shippingOptions: ShippingOption[] }) {
   const scope = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const site = useSite();
   const summary = useCartSummary();
-  const order = useCheckout((s) => s.order);
-  const [method, setMethod] = useState("online");
-  const [state, setState] = useState<"idle" | "paying">("idle");
-  const [paid, setPaid] = useState<Paid | null>(null);
+  const info = useCheckout((s) => s.info);
+  const [method, setMethod] = useState<PaymentMethodId>("online");
+  const [paying, startPaying] = useTransition();
+  const [paid, setPaid] = useState<PlacedOrder | null>(null);
 
   useGSAP(
     () => {
@@ -84,19 +87,19 @@ export function InvoiceView() {
           </div>
 
           <h1 data-success-item className="mt-8 text-3xl font-black text-ink md:text-4xl">
-            پرداخت با موفقیت انجام شد
+            سفارش شما با موفقیت ثبت شد
           </h1>
           <p data-success-item className="mt-3 text-sm leading-8 text-muted-foreground md:text-base">
-            {paid.order.info.firstName} عزیز، سفارش شما ثبت شد و به‌زودی بسته‌بندی و ارسال می‌شود. جزئیات از طریق پیامک برایتان
-            ارسال خواهد شد.
+            {paid.firstName} عزیز، سفارش شما ثبت شد. همکاران ما برای هماهنگی پرداخت و ارسال به‌زودی با شما تماس می‌گیرند. وضعیت سفارش و
+            فاکتور آن در حساب کاربری شما در دسترس است.
           </p>
 
           <dl data-success-item className="mt-8 grid grid-cols-2 gap-3 text-start md:grid-cols-4">
             {[
-              ["شماره سفارش", paid.order.number],
-              ["کد رهگیری", paid.tracking],
-              ["مبلغ پرداختی", `${formatNumber(paid.payable)} ت`],
-              ["روش پرداخت", paymentMethods.find((m) => m.id === paid.method)?.title ?? ""],
+              ["شماره سفارش", paid.number],
+              ["تاریخ ثبت", faDateTime(paid.createdAt)],
+              ["مبلغ سفارش", `${formatNumber(paid.total)} ت`],
+              ["روش پرداخت", paymentMethodTitle(paid.paymentMethod)],
             ].map(([k, v]) => (
               <div key={k} className="rounded-2xl bg-cream p-3.5">
                 <dt className="text-[0.7rem] text-muted-foreground">{k}</dt>
@@ -108,8 +111,11 @@ export function InvoiceView() {
           </dl>
 
           <div data-success-item className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href="/" className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-coral px-8 text-sm font-extrabold text-white transition hover:bg-ink">
-              بازگشت به فروشگاه <ArrowLeft className="size-4" />
+            <Link href={`/users/orders/${paid.number}`} className="inline-flex h-13 items-center justify-center gap-2 rounded-full bg-coral px-8 text-sm font-extrabold text-white transition hover:bg-ink">
+              پیگیری سفارش <ArrowLeft className="size-4" />
+            </Link>
+            <Link href="/" className="inline-flex h-13 items-center justify-center gap-2 rounded-full border-2 border-ink/15 px-8 text-sm font-bold text-ink transition hover:border-ink">
+              بازگشت به فروشگاه
             </Link>
             <button
               type="button"
@@ -125,7 +131,7 @@ export function InvoiceView() {
   }
 
   /* ---------------- guards ---------------- */
-  if (!order || summary.count === 0) {
+  if (!info?.address || summary.count === 0) {
     return (
       <div className="container-x flex flex-col items-center py-24 text-center">
         <span className="grid size-28 place-items-center rounded-full bg-coral-soft">
@@ -143,21 +149,40 @@ export function InvoiceView() {
     );
   }
 
-  const { info } = order;
-  const shipMethod = shippingMethods.find((m) => m.id === info.shipping) ?? shippingMethods[0];
-  const shipping = shippingCost(info.shipping, summary.total);
+  const shipMethod = shippingOptions.find((m) => m.id === info.shipping);
+  const shipping = shippingCost(shipMethod, summary.total, site.freeShippingThreshold);
   const payable = summary.total + shipping;
 
   const pay = () => {
-    setState("paying");
-    window.setTimeout(() => {
-      const snapshot = summarize(useCart.getState().items);
-      setPaid({ summary: snapshot, order, payable, tracking: `TRK${String(Date.now()).slice(-9)}`, method });
+    if (!shipMethod) {
+      toast.error("روش ارسال انتخاب‌شده در دسترس نیست؛ لطفاً آن را دوباره انتخاب کنید");
+      return;
+    }
+    startPaying(async () => {
+      const items = useCart.getState().items.map((i) => ({ id: i.id, qty: i.qty }));
+      const res = await placeOrderAction({ info, paymentMethod: method, items });
+      if (!res.ok) {
+        if (res.errors?.auth) {
+          toast.error(res.message);
+          router.push("/login?next=/checkout/invoice");
+          return;
+        }
+        if (res.errors?.addressId) {
+          toast.error(res.message);
+          router.push("/checkout");
+          return;
+        }
+        if (res.data?.fresh) useCart.getState().sync(res.data.fresh, site.maxQtyPerItem);
+        toast.error(res.message);
+        return;
+      }
+      if (!res.data?.order) return;
+      setPaid(res.data.order);
       useCart.getState().clear();
       useCheckout.getState().reset();
-      toast.success("پرداخت آزمایشی با موفقیت انجام شد");
+      toast.success(res.message ?? "سفارش ثبت شد");
       window.scrollTo({ top: 0, behavior: "smooth" });
-    }, 2200);
+    });
   };
 
   return (
@@ -191,16 +216,16 @@ export function InvoiceView() {
               <div className="flex items-center gap-3">
                 <LogoMark className="size-14" />
                 <div>
-                  <p className="font-display text-3xl leading-tight">ویهان شاپ</p>
-                  <p className="text-xs text-white/60">فروشگاه اکسسوری و لوازم دکوراتیو خانه</p>
+                  <p className="font-display text-3xl leading-tight">{site.name}</p>
+                  <p className="text-xs text-white/60">{site.slogan}</p>
                 </div>
               </div>
               <div className="text-start md:text-end">
-                <p className="text-xs text-white/60">فاکتور فروش</p>
-                <p dir="ltr" className="text-2xl font-black tracking-wide text-apricot md:text-3xl">
-                  {toFa(order.number)}
+                <p className="text-xs text-white/60">پیش‌فاکتور</p>
+                <p className="text-2xl font-black tracking-wide text-apricot md:text-3xl">پیش از ثبت</p>
+                <p className="mt-1 text-xs text-white/70">
+                  <OpenedAt />
                 </p>
-                <p className="mt-1 text-xs text-white/70">{faDate(order.createdAt)}</p>
               </div>
             </div>
           </header>
@@ -228,7 +253,7 @@ export function InvoiceView() {
                 <p className="mt-2 flex gap-2 text-sm leading-7 text-ink/75">
                   <MapPin className="mt-1 size-4 shrink-0 text-muted-foreground" />
                   <span>
-                    {info.province}، {info.city}، {info.address} — کد پستی {toFa(info.postalCode)}
+                    {info.address.province}، {info.address.city}، {info.address.address}، کد پستی {toFa(info.address.postalCode)}
                   </span>
                 </p>
               </div>
@@ -236,8 +261,8 @@ export function InvoiceView() {
                 <p className="flex items-center gap-2 text-xs font-extrabold text-ink">
                   <Truck className="size-4" /> ارسال
                 </p>
-                <p className="mt-3 text-base font-black text-ink">{shipMethod.title}</p>
-                <p className="mt-2 text-sm text-ink/75">زمان تحویل: {shipMethod.eta}</p>
+                <p className="mt-3 text-base font-black text-ink">{shipMethod?.title ?? "—"}</p>
+                {shipMethod?.eta && <p className="mt-2 text-sm text-ink/75">زمان تحویل: {shipMethod.eta}</p>}
                 <p className="mt-2 text-sm text-ink/75">
                   هزینه: <b className={shipping === 0 ? "text-ink" : "text-ink"}>{shipping === 0 ? "رایگان" : formatPrice(shipping)}</b>
                 </p>
@@ -262,12 +287,12 @@ export function InvoiceView() {
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">{toFa(i + 1)}</span>
                       <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-muted">
-                        <Image src={product.images[0]} alt="" fill sizes="48px" className="object-cover" />
+                        {product.image && <Image src={product.image} alt="" fill sizes="48px" className="object-cover" />}
                       </span>
                       <span className="min-w-0">
                         <span className="line-clamp-1 text-sm font-bold text-ink">{product.name}</span>
                         <span className="text-xs text-muted-foreground">
-                          {product.color.name} · {product.material}
+                          {product.categoryName}
                           <span className="md:hidden"> · {toFa(qty)} عدد</span>
                         </span>
                       </span>
@@ -286,7 +311,7 @@ export function InvoiceView() {
             {/* totals */}
             <div className="mt-7 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div dir="ltr" aria-hidden="true" className="flex h-14 items-end gap-[3px] opacity-80">
-                {Array.from(order.number + "VIHANSHOP").map((ch, i) => (
+                {Array.from(info.phone + "VIHANSHOP").map((ch, i) => (
                   <span key={i} className="bg-ink" style={{ width: (ch.charCodeAt(0) % 3) + 1.5, height: `${60 + ((ch.charCodeAt(0) * 7) % 40)}%` }} />
                 ))}
               </div>
@@ -362,22 +387,21 @@ export function InvoiceView() {
             <button
               type="button"
               onClick={pay}
-              disabled={state === "paying"}
+              disabled={paying}
               className="group relative mt-5 flex h-15 w-full items-center justify-center gap-2.5 overflow-hidden rounded-full bg-ink text-base font-extrabold text-white shadow-xl shadow-ink/25 transition hover:bg-coral disabled:opacity-90"
             >
-              {state === "paying" ? (
+              {paying ? (
                 <>
-                  <Loader2 className="size-5 animate-spin" /> در حال انتقال به درگاه…
+                  <Loader2 className="size-5 animate-spin" /> در حال ثبت سفارش…
                 </>
               ) : (
                 <>
-                  <Lock className="size-5" /> پرداخت نهایی
+                  <Lock className="size-5" /> ثبت نهایی سفارش
                 </>
               )}
-              {state === "paying" && <span className="absolute inset-x-0 bottom-0 h-1 origin-right animate-[grow_2.2s_linear_forwards] bg-apricot" />}
             </button>
             <p className="mt-3 text-center text-[0.7rem] leading-5 text-muted-foreground">
-              این یک پرداخت آزمایشی است و مبلغی از حساب شما کسر نمی‌شود.
+              با ثبت سفارش، موجودی کالاها برای شما رزرو می‌شود و برای هماهنگی پرداخت با شما تماس می‌گیریم.
             </p>
             <Link href="/checkout" className="mt-2 flex h-11 items-center justify-center gap-2 rounded-full text-sm font-bold text-muted-foreground hover:text-ink">
               <ArrowRight className="size-4" /> ویرایش اطلاعات ارسال
@@ -387,4 +411,10 @@ export function InvoiceView() {
       </div>
     </div>
   );
+}
+
+/** Draft invoice date, fixed when the invoice is first shown (only rendered after the cart hydrates, never on the server). */
+function OpenedAt() {
+  const [at] = useState(() => faDateTime(new Date()));
+  return <>{at}</>;
 }

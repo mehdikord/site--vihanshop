@@ -5,27 +5,29 @@ import Image from "next/image";
 import Link from "next/link";
 import Form from "next/form";
 import { ChevronDown, Menu, Search, ShoppingBag, Sparkles, Truck, User } from "lucide-react";
-import { categories } from "@/lib/data/categories";
-import { useAuth, useCart, useCartSummary } from "@/lib/store";
-import { toFa } from "@/lib/format";
+import { UserMenu } from "./user-menu";
+import { useAuth, useCart } from "@/lib/store";
+import type { CategoryItem } from "@/lib/types";
+import { useCartSummary, useSite } from "@/components/site-provider";
+import { formatNumber, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { site } from "@/lib/site";
 import { InstagramIcon, Logo } from "./logo";
 
 const links = [
   { href: "/", label: "خانه" },
   { href: "/products", label: "همه محصولات" },
   { href: "/products?deal=1", label: "تخفیف‌های ویژه", hot: true },
+  { href: "/blog", label: "وبلاگ" },
   { href: "/about", label: "درباره ما" },
   { href: "/contact", label: "تماس با ما" },
 ];
 
-export function Header() {
+export function Header({ categories }: { categories: CategoryItem[] }) {
+  const site = useSite();
   const [scrolled, setScrolled] = useState(false);
   const { count, hydrated } = useCartSummary();
   const openCart = useCart((s) => s.openCart);
-  const phone = useAuth((s) => s.phone);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16);
@@ -50,14 +52,18 @@ export function Header() {
       >
         <div className="container-x flex h-9 items-center justify-center gap-2 text-[0.72rem] font-medium sm:text-xs">
           <Truck className="size-4 text-apricot" />
-          <span>ارسال به سراسر ایران با ضمانت سلامت کالا</span>
-          <span className="hidden text-cream/40 sm:inline">✦</span>
-          <span className="hidden sm:inline">ارسال رایگان برای خریدهای بالای ۱٫۵ میلیون تومان</span>
+          <span>{site.announcement}</span>
+          {site.freeShippingThreshold > 0 && (
+            <>
+              <span className="hidden text-cream/40 sm:inline">✦</span>
+              <span className="hidden sm:inline">ارسال رایگان برای خریدهای بالای {formatNumber(site.freeShippingThreshold)} تومان</span>
+            </>
+          )}
         </div>
       </div>
 
       <div className="container-x flex h-[4.5rem] items-center gap-3 lg:gap-5">
-        <MobileNav />
+        <MobileNav categories={categories} />
         <Logo />
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="ناوبری اصلی">
@@ -84,13 +90,13 @@ export function Header() {
                       className="group/item flex flex-col items-center gap-2 rounded-3xl p-2 text-center transition hover:bg-cream"
                     >
                       <span className={cn("relative block aspect-square w-full overflow-hidden rounded-[1.4rem]", c.tone)}>
-                        <Image
+                        {c.image && <Image
                           src={c.image}
                           alt={c.name}
                           fill
                           sizes="140px"
                           className="object-cover transition duration-500 group-hover/item:scale-110"
-                        />
+                        />}
                       </span>
                       <span className="text-xs font-bold text-ink">{c.name}</span>
                     </Link>
@@ -124,14 +130,7 @@ export function Header() {
             <Search className="size-5" />
           </Link>
 
-          <Link
-            href="/login"
-            className="flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-ink transition hover:bg-ink/5"
-            aria-label={phone ? "حساب کاربری" : "ورود یا ثبت‌نام"}
-          >
-            <User className="size-5" />
-            <span className="hidden md:inline">{phone ? toFa(phone) : "ورود | ثبت‌نام"}</span>
-          </Link>
+          <UserMenu />
 
           <button
             type="button"
@@ -171,7 +170,8 @@ function NavLink({ href, label, hot }: { href: string; label: string; hot?: bool
   );
 }
 
-function MobileNav() {
+function MobileNav({ categories }: { categories: CategoryItem[] }) {
+  const site = useSite();
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -203,7 +203,9 @@ function MobileNav() {
           <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         </Form>
 
-        <nav className="mt-4 flex flex-col px-3">
+        <MobileAccountLink />
+
+        <nav className="mt-2 flex flex-col px-3">
           {links.map((l) => (
             <SheetClose asChild key={l.href}>
               <Link
@@ -226,7 +228,7 @@ function MobileNav() {
             <SheetClose asChild key={c.slug}>
               <Link href={`/products?category=${c.slug}`} className="flex items-center gap-2.5 rounded-2xl bg-milk p-2">
                 <span className={cn("relative size-11 shrink-0 overflow-hidden rounded-xl", c.tone)}>
-                  <Image src={c.image} alt="" fill sizes="44px" className="object-cover" />
+                  {c.image && <Image src={c.image} alt="" fill sizes="44px" className="object-cover" />}
                 </span>
                 <span className="text-xs font-bold leading-5 text-ink">{c.name}</span>
               </Link>
@@ -241,9 +243,24 @@ function MobileNav() {
           className="mx-5 mb-6 mt-auto flex items-center justify-center gap-2 rounded-full bg-ink py-3.5 text-sm font-bold text-white"
         >
           <InstagramIcon />
-          <span dir="ltr">@vihanshopcom</span>
+          <span dir="ltr">{site.instagram.handle}</span>
         </a>
       </SheetContent>
     </Sheet>
+  );
+}
+
+function MobileAccountLink() {
+  const user = useAuth((s) => s.user);
+  return (
+    <SheetClose asChild>
+      <Link href={user ? "/users" : "/login"} className="mx-5 mt-4 flex items-center gap-3 rounded-2xl bg-ink p-3 text-white">
+        <span className="grid size-10 place-items-center rounded-xl bg-coral font-display text-lg leading-none">{user ? (user.firstName || "و").slice(0, 1) : <User className="size-5" />}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-extrabold">{user ? user.fullName || "حساب کاربری من" : "ورود یا ثبت‌نام"}</span>
+          <span className="block text-xs text-white/60">{user ? "سفارش‌ها، علاقه‌مندی‌ها و نشانی‌ها" : "با شماره موبایل، در چند ثانیه"}</span>
+        </span>
+      </Link>
+    </SheetClose>
   );
 }

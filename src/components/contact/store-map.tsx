@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { Map as LeafletMap } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { site } from "@/lib/site";
+import type { SiteInfo } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 
 const PIN_HTML = `
@@ -14,13 +14,15 @@ const PIN_HTML = `
   </div>`;
 
 /** Interactive OpenStreetMap (Leaflet) tinted to the brand palette, with a pulsing shop pin. */
-export function StoreMap({ className }: { className?: string }) {
+export function StoreMap({ className, site }: { className?: string; site: Pick<SiteInfo, "name" | "address"> }) {
   const container = useRef<HTMLDivElement>(null);
+
+  const { lat, lng } = site.address;
+  const name = site.name;
 
   useEffect(() => {
     let map: LeafletMap | undefined;
     let cancelled = false;
-    const { lat, lng } = site.address;
 
     void import("leaflet").then(({ default: L }) => {
       if (cancelled || !container.current) return;
@@ -38,8 +40,8 @@ export function StoreMap({ className }: { className?: string }) {
       map.attributionControl.setPrefix(false);
       L.control.zoom({ position: "bottomright" }).addTo(map);
       L.marker([lat, lng], {
-        title: site.name,
-        alt: `موقعیت ${site.name} روی نقشه`,
+        title: name,
+        alt: `موقعیت ${name} روی نقشه`,
         icon: L.divIcon({ className: "", html: PIN_HTML, iconSize: [52, 52], iconAnchor: [26, 63] }),
       }).addTo(map);
     });
@@ -48,7 +50,7 @@ export function StoreMap({ className }: { className?: string }) {
       cancelled = true;
       map?.remove();
     };
-  }, []);
+  }, [lat, lng, name]);
 
   return (
     <div

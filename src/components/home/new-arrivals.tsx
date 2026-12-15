@@ -4,7 +4,7 @@ import { ArrowLeft, Sparkles } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import { ProductCard } from "@/components/product/product-card";
 import { SectionHeading } from "@/components/shared/section-heading";
-import type { Product } from "@/lib/data/products";
+import type { ProductSummary as Product } from "@/lib/types";
 
 export function NewArrivals({ products }: { products: Product[] }) {
   return (

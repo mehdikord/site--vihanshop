@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
-import { CartDrawer } from "@/components/layout/cart-drawer";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -28,6 +27,12 @@ export const metadata: Metadata = {
   description:
     "ویهان شاپ؛ فروشگاه آنلاین اکسسوری منزل، لوازم آشپزخانه، ماگ، تراول ماگ، ظروف سرامیکی و چوبی. ارسال به سراسر ایران با ضمانت سلامت کالا.",
   keywords: ["ویهان شاپ", "اکسسوری منزل", "لوازم دکوراتیو", "ماگ", "تراول ماگ", "ظروف سرامیکی", "لوازم آشپزخانه"],
+  // brand icons live under /images (root-level .png urls are reserved for the media library, see proxy.ts)
+  icons: {
+    // src/app/favicon.ico is added automatically by Next
+    icon: [{ url: "/images/brand/icon-512.png", type: "image/png", sizes: "512x512" }],
+    apple: [{ url: "/images/brand/apple-icon-180.png", sizes: "180x180" }],
+  },
 };
 
 export const viewport: Viewport = {
@@ -40,7 +45,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col overflow-x-clip">
         <Providers>
           {children}
-          <CartDrawer />
           <Toaster position="bottom-center" dir="rtl" />
         </Providers>
       </body>

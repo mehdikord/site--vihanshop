@@ -4,8 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Check, Heart, PackageCheck, Share2, ShieldCheck, ShoppingBag, Truck, Zap } from "lucide-react";
 import { toast } from "sonner";
-import type { Product } from "@/lib/data/products";
-import { useCart, useWishlist } from "@/lib/store";
+import { toCartProduct, type Product } from "@/lib/types";
+import { MAX_QTY_PER_ITEM, useCart, useWishlist } from "@/lib/store";
+import { useSite } from "@/components/site-provider";
 import { formatNumber, formatPrice, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Countdown } from "@/components/shared/countdown";
@@ -18,13 +19,14 @@ export function BuyBox({ product }: { product: Product }) {
   const openCart = useCart((s) => s.openCart);
   const wished = useWishlist((s) => s.ids.includes(product.id));
   const toggleWish = useWishlist((s) => s.toggle);
-  const soldOut = product.stock === 0;
-  const lowStock = !soldOut && product.stock <= 3;
-  const max = Math.min(product.stock, 10);
+  const site = useSite();
+  const soldOut = product.stock <= 0;
+  const lowStock = !soldOut && product.stock <= site.lowStockThreshold;
+  const max = Math.min(product.stock, site.maxQtyPerItem, MAX_QTY_PER_ITEM);
 
   const handleAdd = () => {
     if (soldOut) return;
-    add(product.id, qty);
+    add(toCartProduct(product), qty);
     openCart();
   };
 
@@ -102,21 +104,30 @@ export function BuyBox({ product }: { product: Product }) {
           {product.isDeal && !soldOut && (
             <div className="flex flex-col items-end gap-1.5">
               <span className="text-[0.7rem] font-bold text-coral">پایان پیشنهاد شگفت‌انگیز</span>
-              <Countdown variant="compact" />
+              <Countdown variant="compact" deadline={product.dealEndsAt} />
             </div>
           )}
         </div>
 
-        <div className="relative mt-5 flex items-center gap-4 border-t border-dashed border-border pt-5 text-sm">
+        <div className="relative mt-5 flex flex-wrap items-center gap-4 border-t border-dashed border-border pt-5 text-sm">
+          {product.color && (
           <span className="flex items-center gap-2 text-muted-foreground">
             رنگ:
             <span className="size-6 rounded-full border border-black/10 shadow-inner ring-2 ring-coral ring-offset-2" style={{ background: product.color.hex }} />
             <b className="text-ink">{product.color.name}</b>
           </span>
-          <span className="h-4 w-px bg-border" />
-          <span className="text-muted-foreground">
-            جنس: <b className="text-ink">{product.material}</b>
-          </span>
+          )}
+          {product.color && product.material && <span className="h-4 w-px bg-border" />}
+          {product.material && (
+            <span className="text-muted-foreground">
+              جنس: <b className="text-ink">{product.material}</b>
+            </span>
+          )}
+          {!product.color && !product.material && product.brand && (
+            <span className="text-muted-foreground">
+              برند: <b className="text-ink">{product.brand.name}</b>
+            </span>
+          )}
         </div>
 
         <p

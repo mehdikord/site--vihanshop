@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import gsap from "gsap";
@@ -12,14 +12,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
 import { ProductCard } from "@/components/product/product-card";
-import { categories, categoryMap, type CategorySlug } from "@/lib/data/categories";
-import { colorOptions, materials, priceBounds, products, type Product } from "@/lib/data/products";
+import type { CatalogFacets, CatalogFilters } from "@/lib/server/catalog";
+import type { ProductSummary } from "@/lib/types";
 import { formatNumber, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 gsap.registerPlugin(useGSAP);
-
-const PAGE_SIZE = 12;
 
 const sorts = [
   { value: "newest", label: "جدیدترین" },
@@ -30,54 +28,26 @@ const sorts = [
   { value: "discount", label: "بیشترین تخفیف" },
 ] as const;
 
-type SortValue = (typeof sorts)[number]["value"];
+/** Filters as shown in the UI (price range resolved against the catalog bounds). */
+type Filters = Omit<CatalogFilters, "min" | "max"> & { min: number; max: number };
 
-const sorters: Record<SortValue, (a: Product, b: Product) => number> = {
-  newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
-  popular: (a, b) => b.rating * Math.log(b.reviewCount + 1) - a.rating * Math.log(a.reviewCount + 1),
-  bestselling: (a, b) => b.sold - a.sold,
-  cheapest: (a, b) => a.finalPrice - b.finalPrice,
-  expensive: (a, b) => b.finalPrice - a.finalPrice,
-  discount: (a, b) => b.discount - a.discount,
-};
+export type CatalogResult = { items: ProductSummary[]; total: number; page: number; pageCount: number };
 
-const list = (v: string | null) => (v ? v.split(",").filter(Boolean) : []);
-
-type Filters = {
-  q: string;
-  category: string[];
-  material: string[];
-  color: string[];
-  min: number;
-  max: number;
-  stock: boolean;
-  deal: boolean;
-  sort: SortValue;
-  page: number;
-};
-
-export function Catalog() {
+export function Catalog({ filters: raw, facets, result }: { filters: CatalogFilters; facets: CatalogFacets; result: CatalogResult }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const gridRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
-
-  const filters: Filters = useMemo(() => {
-    const sort = searchParams.get("sort") as SortValue | null;
-    return {
-      q: searchParams.get("q")?.trim() ?? "",
-      category: list(searchParams.get("category")).filter((c) => c in categoryMap),
-      material: list(searchParams.get("material")),
-      color: list(searchParams.get("color")),
-      min: Math.max(priceBounds.min, Number(searchParams.get("min")) || priceBounds.min),
-      max: Math.min(priceBounds.max, Number(searchParams.get("max")) || priceBounds.max),
-      stock: searchParams.get("stock") === "1",
-      deal: searchParams.get("deal") === "1",
-      sort: sort && sort in sorters ? sort : "newest",
-      page: Math.max(1, Number(searchParams.get("page")) || 1),
-    };
-  }, [searchParams]);
+  const [pending, startTransition] = useTransition();
+  const { priceBounds } = facets;
+  const categoryMap: Record<string, { name: string; tagline: string }> = Object.fromEntries(
+    facets.categories.flatMap((c) => [
+      [c.slug, c] as const,
+      ...c.children.map((s) => [s.slug, { name: s.name, tagline: `از دسته‌ی ${c.name}` }] as const),
+    ]),
+  );
+  const filters: Filters = { ...raw, min: raw.min ?? priceBounds.min, max: raw.max ?? priceBounds.max };
 
   /** merge a patch into the URL (null/empty removes the key). Any filter change resets the page. */
   const update = (patch: Record<string, string | null>, keepPage = false) => {
@@ -88,7 +58,7 @@ export function Catalog() {
       else params.set(k, v);
     }
     const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
   };
 
   const toggleIn = (key: "category" | "material" | "color", value: string) => {
@@ -97,25 +67,8 @@ export function Catalog() {
     update({ [key]: next.join(",") });
   };
 
-  const filtered = useMemo(() => {
-    const q = filters.q.toLowerCase();
-    return products
-      .filter((p) => {
-        if (q && !(`${p.name} ${p.categoryName} ${p.material} ${p.short}`.toLowerCase().includes(q))) return false;
-        if (filters.category.length && !filters.category.includes(p.category)) return false;
-        if (filters.material.length && !filters.material.includes(p.material)) return false;
-        if (filters.color.length && !filters.color.includes(p.color.name)) return false;
-        if (p.finalPrice < filters.min || p.finalPrice > filters.max) return false;
-        if (filters.stock && p.stock === 0) return false;
-        if (filters.deal && p.discount === 0) return false;
-        return true;
-      })
-      .sort(sorters[filters.sort]);
-  }, [filters]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const page = Math.min(filters.page, pageCount);
-  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const { page, pageCount, total } = result;
+  const visible = result.items;
   const gridKey = visible.map((p) => p.id).join("-");
 
   useGSAP(
@@ -139,19 +92,20 @@ export function Catalog() {
 
   const activeChips: { label: string; onRemove: () => void }[] = [
     ...(filters.q ? [{ label: `جستجو: ${filters.q}`, onRemove: () => update({ q: null }) }] : []),
-    ...filters.category.map((c) => ({ label: categoryMap[c as CategorySlug].name, onRemove: () => toggleIn("category", c) })),
+    ...filters.category.map((c) => ({ label: categoryMap[c]?.name ?? c, onRemove: () => toggleIn("category", c) })),
     ...filters.material.map((m) => ({ label: `جنس: ${m}`, onRemove: () => toggleIn("material", m) })),
     ...filters.color.map((c) => ({ label: `رنگ: ${c}`, onRemove: () => toggleIn("color", c) })),
-    ...(filters.min > priceBounds.min || filters.max < priceBounds.max
+    ...(filters.min > facets.priceBounds.min || filters.max < priceBounds.max
       ? [{ label: `${formatNumber(filters.min)} تا ${formatNumber(filters.max)} تومان`, onRemove: () => update({ min: null, max: null }) }]
       : []),
     ...(filters.stock ? [{ label: "فقط کالاهای موجود", onRemove: () => update({ stock: null }) }] : []),
     ...(filters.deal ? [{ label: "فقط تخفیف‌دارها", onRemove: () => update({ deal: null }) }] : []),
   ];
 
-  const clearAll = () => router.replace(filters.sort !== "newest" ? `${pathname}?sort=${filters.sort}` : pathname, { scroll: false });
+  const clearAll = () =>
+    startTransition(() => router.replace(filters.sort !== "newest" ? `${pathname}?sort=${filters.sort}` : pathname, { scroll: false }));
 
-  const single = filters.category.length === 1 ? categoryMap[filters.category[0] as CategorySlug] : null;
+  const single = filters.category.length === 1 ? categoryMap[filters.category[0]] : null;
   const title = filters.q
     ? `نتایج جستجو برای «${filters.q}»`
     : single
@@ -160,7 +114,7 @@ export function Catalog() {
         ? "تخفیف‌های ویژه ویهان"
         : "همه محصولات ویهان شاپ";
 
-  const filterPanel = <FilterPanel filters={filters} update={update} toggleIn={toggleIn} />;
+  const filterPanel = <FilterPanel filters={filters} facets={facets} update={update} toggleIn={toggleIn} />;
 
   return (
     <div>
@@ -201,8 +155,8 @@ export function Catalog() {
             >
               همه
             </button>
-            {categories.map((c) => {
-              const active = filters.category.includes(c.slug);
+            {facets.categories.map((c) => {
+              const active = filters.category.includes(c.slug) || c.children.some((s) => filters.category.includes(s.slug));
               return (
                 <button
                   key={c.slug}
@@ -244,7 +198,7 @@ export function Catalog() {
             {/* toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[1.5rem] border border-border bg-milk p-2.5 ps-4">
               <p className="text-sm text-muted-foreground">
-                <b className="text-base font-black text-ink">{toFa(filtered.length)}</b> محصول
+                <b className="text-base font-black text-ink">{toFa(total)}</b> محصول
                 {pageCount > 1 && (
                   <span className="hidden sm:inline">
                     {" "}
@@ -271,7 +225,7 @@ export function Catalog() {
                       <SheetTitle className="flex items-center gap-2 text-lg font-black">
                         <SlidersHorizontal className="size-5 text-coral" /> فیلتر محصولات
                       </SheetTitle>
-                      <SheetDescription>{toFa(filtered.length)} محصول مطابق با انتخاب شما</SheetDescription>
+                      <SheetDescription>{toFa(total)} محصول مطابق با انتخاب شما</SheetDescription>
                     </SheetHeader>
                     <div className="px-5 pb-8">{filterPanel}</div>
                   </SheetContent>
@@ -334,7 +288,7 @@ export function Catalog() {
 
             {/* grid */}
             {visible.length > 0 ? (
-              <div ref={gridRef} className="mt-6 grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3 md:gap-x-6 xl:grid-cols-3 2xl:grid-cols-4">
+              <div ref={gridRef} aria-busy={pending} className={cn("mt-6 grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3 md:gap-x-6 xl:grid-cols-3 2xl:grid-cols-4 transition-opacity", pending && "opacity-50")}>
                 {visible.map((p, i) => (
                   <div key={p.id} data-card>
                     <ProductCard product={p} priority={i < 3} />
@@ -408,10 +362,12 @@ export function Catalog() {
 
 function FilterPanel({
   filters,
+  facets,
   update,
   toggleIn,
 }: {
   filters: Filters;
+  facets: CatalogFacets;
   update: (patch: Record<string, string | null>) => void;
   toggleIn: (key: "category" | "material" | "color", value: string) => void;
 }) {
@@ -429,16 +385,31 @@ function FilterPanel({
           <AccordionTrigger className="text-sm font-extrabold text-ink hover:no-underline">دسته‌بندی</AccordionTrigger>
           <AccordionContent>
             <ul className="space-y-1">
-              {categories.map((c) => {
-                const count = products.filter((p) => p.category === c.slug).length;
+              {facets.categories.map((c) => {
+                // only sub categories that have products (or are already selected) are worth listing
+                const subs = c.children.filter((s) => s.count > 0 || filters.category.includes(s.slug));
                 return (
                   <li key={c.slug}>
                     <CheckRow
                       label={c.name}
-                      count={count}
+                      count={c.count}
                       checked={filters.category.includes(c.slug)}
                       onChange={() => toggleIn("category", c.slug)}
                     />
+                    {subs.length > 0 && (
+                      <ul className="ms-4 space-y-1 border-s border-border ps-2">
+                        {subs.map((s) => (
+                          <li key={s.slug}>
+                            <CheckRow
+                              label={s.name}
+                              count={s.count}
+                              checked={filters.category.includes(s.slug)}
+                              onChange={() => toggleIn("category", s.slug)}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </li>
                 );
               })}
@@ -451,12 +422,13 @@ function FilterPanel({
           <AccordionContent>
             <PriceRange
               key={`${filters.min}-${filters.max}`}
+              bounds={facets.priceBounds}
               min={filters.min}
               max={filters.max}
               onCommit={(min, max) =>
                 update({
-                  min: min > priceBounds.min ? String(min) : null,
-                  max: max < priceBounds.max ? String(max) : null,
+                  min: min > facets.priceBounds.min ? String(min) : null,
+                  max: max < facets.priceBounds.max ? String(max) : null,
                 })
               }
             />
@@ -467,13 +439,13 @@ function FilterPanel({
           <AccordionTrigger className="text-sm font-extrabold text-ink hover:no-underline">جنس محصول</AccordionTrigger>
           <AccordionContent>
             <ul className="space-y-1">
-              {materials.map((m) => (
-                <li key={m}>
+              {facets.materials.map((m) => (
+                <li key={m.name}>
                   <CheckRow
-                    label={m}
-                    count={products.filter((p) => p.material === m).length}
-                    checked={filters.material.includes(m)}
-                    onChange={() => toggleIn("material", m)}
+                    label={m.name}
+                    count={m.count}
+                    checked={filters.material.includes(m.name)}
+                    onChange={() => toggleIn("material", m.name)}
                   />
                 </li>
               ))}
@@ -485,7 +457,7 @@ function FilterPanel({
           <AccordionTrigger className="text-sm font-extrabold text-ink hover:no-underline">رنگ</AccordionTrigger>
           <AccordionContent>
             <div className="flex flex-wrap gap-2.5 p-1">
-              {colorOptions.map((c) => {
+              {facets.colors.map((c) => {
                 const active = filters.color.includes(c.name);
                 return (
                   <button
@@ -568,15 +540,25 @@ function ToggleRow({ label, checked, onChange }: { label: string; checked: boole
   );
 }
 
-function PriceRange({ min, max, onCommit }: { min: number; max: number; onCommit: (min: number, max: number) => void }) {
+function PriceRange({
+  min,
+  max,
+  bounds,
+  onCommit,
+}: {
+  min: number;
+  max: number;
+  bounds: { min: number; max: number };
+  onCommit: (min: number, max: number) => void;
+}) {
   const [value, setValue] = useState<[number, number]>([min, max]);
   return (
     <div className="px-1 pt-2">
       <Slider
         value={value}
-        min={priceBounds.min}
-        max={priceBounds.max}
-        step={100000}
+        min={bounds.min}
+        max={bounds.max}
+        step={Math.max(1000, Math.round((bounds.max - bounds.min) / 100 / 1000) * 1000)}
         minStepsBetweenThumbs={1}
         onValueChange={(v) => setValue([v[0], v[1]])}
         onValueCommit={(v) => onCommit(v[0], v[1])}

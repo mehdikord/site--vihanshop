@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Check, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
+import { sendContactMessageAction } from "@/app/(shop)/_actions/contact";
+import { CONTACT_TOPICS } from "@/lib/contact";
 import { toEn, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const topics = ["پیگیری سفارش", "مشاوره خرید", "همکاری و خرید عمده", "پیشنهاد و انتقاد"];
+const topics = CONTACT_TOPICS;
 
 const field =
   "w-full rounded-2xl border-2 border-transparent bg-cream px-4 text-sm font-medium text-ink outline-none transition placeholder:font-normal placeholder:text-muted-foreground/70 focus:border-coral focus:bg-milk focus:ring-4 focus:ring-coral/15";
@@ -14,39 +16,59 @@ const field =
 export function ContactForm() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [topic, setTopic] = useState(topics[0]);
+  const [topic, setTopic] = useState<(typeof topics)[number]>(topics[0]);
   const [message, setMessage] = useState("");
+  const [website, setWebsite] = useState("");
   const [errors, setErrors] = useState<{ name?: string; phone?: string; message?: string }>({});
-  const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
+  const [sending, startSending] = useTransition();
+  const [sent, setSent] = useState(false);
+  const state = sending ? "sending" : sent ? "sent" : "idle";
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const found: typeof errors = {};
     if (name.trim().length < 2) found.name = "نام خود را وارد کنید";
-    if (!/^09\d{9}$/.test(phone)) found.phone = "شماره موبایل معتبر نیست";
+    if (!/^09d{9}$/.test(phone)) found.phone = "شماره موبایل معتبر نیست";
     if (message.trim().length < 10) found.message = "پیام خود را کمی کامل‌تر بنویسید";
     setErrors(found);
     if (Object.keys(found).length) return;
 
-    setState("sending");
-    window.setTimeout(() => {
-      setState("sent");
+    startSending(async () => {
+      const res = await sendContactMessageAction({ name, phone, topic, message, website });
+      if (!res.ok) {
+        setErrors(res.errors ?? {});
+        toast.error(res.message);
+        return;
+      }
+      setSent(true);
       setName("");
       setPhone("");
       setMessage("");
-      toast.success("پیام شما ثبت شد", { description: "نسخه‌ی نمایشی: پیام واقعاً ارسال نمی‌شود." });
-      window.setTimeout(() => setState("idle"), 3500);
-    }, 1200);
+      toast.success(res.message ?? "پیام شما دریافت شد");
+      window.setTimeout(() => setSent(false), 3500);
+    });
   };
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form onSubmit={submit} noValidate className="relative flex flex-col gap-5">
+      {/* honeypot */}
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        className="absolute -start-[9999px] size-px opacity-0"
+      />
       <div className="grid gap-5 sm:grid-cols-2">
         <label className="flex flex-col gap-2">
           <span className="text-sm font-bold text-ink">نام و نام خانوادگی</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
+            maxLength={100}
             aria-invalid={!!errors.name}
             autoComplete="name"
             placeholder="مثلاً سارا محمدی"
@@ -98,6 +120,7 @@ export function ContactForm() {
           rows={5}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
+          maxLength={3000}
           aria-invalid={!!errors.message}
           placeholder="هر سؤال یا درخواستی دارید اینجا بنویسید…"
           className={cn(field, "resize-none py-3.5 leading-7", errors.message && "border-destructive/60")}

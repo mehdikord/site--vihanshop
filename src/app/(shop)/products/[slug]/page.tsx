@@ -7,41 +7,72 @@ import { BuyBox } from "@/components/product/buy-box";
 import { Gallery } from "@/components/product/gallery";
 import { Reviews } from "@/components/product/reviews";
 import { SimilarProducts } from "@/components/product/similar-products";
-import { getProductBySlug, getSimilar, products } from "@/lib/data/products";
-import { getReviews } from "@/lib/data/reviews";
+import { getProductBySlug, getProductReviews, getProductSlugs, getSimilar } from "@/lib/server/catalog";
+import { getSiteInfo } from "@/lib/server/settings";
 import { toFa } from "@/lib/format";
 
-export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+export async function generateStaticParams() {
+  const slugs = await getProductSlugs();
+  // at least one entry is required; an unknown slug simply renders the 404 page
+  return slugs.length ? slugs.map((slug) => ({ slug })) : [{ slug: "_" }];
 }
+
+const decode = (slug: string) => {
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return "";
+  }
+};
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(decode(slug));
   if (!product) return { title: "محصول پیدا نشد" };
+  const title = product.metaTitle || product.name;
+  const description = product.metaDescription || product.short;
   return {
-    title: product.name,
-    description: product.short,
-    openGraph: { title: product.name, description: product.short, images: [product.images[0]] },
+    title,
+    description,
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: { title, description, images: product.images[0] ? [product.images[0]] : undefined },
   };
 }
 
 const tabTrigger =
   "h-12! flex-none gap-2 rounded-full! border-0! px-5! text-sm font-bold text-muted-foreground! data-[state=active]:bg-ink! data-[state=active]:text-white! data-[state=active]:shadow-none! after:hidden!";
 
-// All products are prerendered via generateStaticParams; unknown slugs block and return a real 404.
+// Known products are prerendered; new slugs render on demand and unknown ones return a real 404.
 export const instant = false;
 
 export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(decode(slug));
   if (!product) notFound();
 
-  const reviews = getReviews(product.id);
-  const similar = getSimilar(product, 10);
+  const [reviews, similar, site] = await Promise.all([getProductReviews(product.id), getSimilar(product, 10), getSiteInfo()]);
+
+  // structured data for search engines ("<" escaped so the JSON can never close the script tag)
+  const jsonLd = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.short,
+    image: product.images,
+    sku: String(product.id),
+    brand: product.brand ? { "@type": "Brand", name: product.brand.name } : { "@type": "Brand", name: site.name },
+    ...(product.reviewCount > 0 && { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating, reviewCount: product.reviewCount } }),
+    offers: {
+      "@type": "Offer",
+      priceCurrency: "IRR",
+      price: product.finalPrice * 10,
+      availability: product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+  }).replace(/</g, "\\u003c");
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <div className="relative overflow-hidden">
         <span className="pointer-events-none absolute -end-32 top-0 -z-10 size-[28rem] rounded-full bg-sand/60 blur-3xl" />
         <span className="pointer-events-none absolute -start-40 top-72 -z-10 size-[26rem] rounded-full bg-coral-soft/60 blur-3xl" />
@@ -56,7 +87,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               محصولات
             </Link>
             <ChevronLeft className="size-3.5" />
-            <Link href={`/products?category=${product.category}`} className="hover:text-coral">
+            <Link href={`/products?category=${encodeURIComponent(product.category)}`} className="hover:text-coral">
               {product.categoryName}
             </Link>
             <ChevronLeft className="size-3.5" />
@@ -92,11 +123,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
               <div className="rounded-[2rem] border border-border bg-milk p-6 md:p-9">
                 <h2 className="text-xl font-black text-ink md:text-2xl">درباره‌ی {product.name}</h2>
-                {product.description.map((p) => (
-                  <p key={p.slice(0, 24)} className="mt-4 text-[0.95rem] leading-9 text-ink/75">
-                    {p}
-                  </p>
-                ))}
+                {product.description ? (
+                  // sanitized server-side (src/lib/server/html.ts)
+                  <div className="rich-content mt-4" dangerouslySetInnerHTML={{ __html: product.description }} />
+                ) : (
+                  <p className="mt-4 text-[0.95rem] leading-9 text-ink/75">{product.short || "توضیحاتی برای این محصول ثبت نشده است."}</p>
+                )}
               </div>
               <div className="rounded-[2rem] bg-sand p-6 md:p-9">
                 <h3 className="text-lg font-black text-ink">نکات نگهداری</h3>
@@ -112,24 +144,31 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
           <TabsContent value="specs" className="mt-8">
             <div className="overflow-hidden rounded-[2rem] border border-border bg-milk">
-              <dl>
-                {product.specs.map((s, i) => (
-                  <div key={s.label} className={`grid grid-cols-[9rem_1fr] gap-4 px-6 py-4 text-sm md:grid-cols-[14rem_1fr] md:px-9 ${i % 2 ? "bg-cream/70" : ""}`}>
-                    <dt className="font-semibold text-muted-foreground">{s.label}</dt>
-                    <dd className="font-bold text-ink">{toFa(s.value)}</dd>
-                  </div>
-                ))}
-              </dl>
+              {product.specs.length > 0 ? (
+                <dl>
+                  {product.specs.map((s, i) => (
+                    <div
+                      key={`${s.label}-${i}`}
+                      className={`grid grid-cols-[9rem_1fr] gap-4 px-6 py-4 text-sm md:grid-cols-[14rem_1fr] md:px-9 ${i % 2 ? "bg-cream/70" : ""}`}
+                    >
+                      <dt className="font-semibold text-muted-foreground">{s.label}</dt>
+                      <dd className="font-bold text-ink">{toFa(s.value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="px-6 py-10 text-center text-sm text-muted-foreground">مشخصات فنی این محصول هنوز ثبت نشده است.</p>
+              )}
             </div>
           </TabsContent>
 
           <TabsContent value="reviews" className="mt-8">
-            <Reviews initial={reviews} rating={product.rating} reviewCount={product.reviewCount} />
+            <Reviews productId={product.id} summary={reviews} rating={product.rating} reviewCount={product.reviewCount} />
           </TabsContent>
         </Tabs>
       </section>
 
-      <SimilarProducts products={similar} categoryHref={`/products?category=${product.category}`} />
+      {similar.length > 0 && <SimilarProducts products={similar} categoryHref={`/products?category=${encodeURIComponent(product.category)}`} />}
       {/* spacer for the mobile sticky add-to-cart bar */}
       <div className="h-16 lg:hidden" />
     </>

@@ -4,7 +4,7 @@ import { Flame } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import { CarouselArrows, ProductCarousel, useCarouselNav } from "@/components/product/product-carousel";
 import { SectionHeading } from "@/components/shared/section-heading";
-import type { Product } from "@/lib/data/products";
+import type { ProductSummary as Product } from "@/lib/types";
 
 export function Bestsellers({ products }: { products: Product[] }) {
   const { api, setApi, canPrev, canNext, progress } = useCarouselNav();

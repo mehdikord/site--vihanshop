@@ -23,28 +23,40 @@ function getDeadline(): number {
 
 type Parts = { d: number; h: number; m: number; s: number };
 
-function useCountdown(): Parts | null {
+/** Counts down to the `fixed` ISO date when given, otherwise to a rolling demo deadline. */
+function useCountdown(fixed?: string | null): Parts | null {
   const [parts, setParts] = useState<Parts | null>(null);
   useEffect(() => {
-    let deadline = getDeadline();
+    const fixedAt = fixed ? Date.parse(fixed) : NaN;
+    let deadline = Number.isFinite(fixedAt) ? fixedAt : getDeadline();
     const tick = () => {
       let diff = deadline - Date.now();
-      if (diff <= 0) {
+      if (diff <= 0 && !Number.isFinite(fixedAt)) {
         deadline = getDeadline();
         diff = deadline - Date.now();
       }
+      diff = Math.max(0, diff);
       const sec = Math.floor(diff / 1000);
       setParts({ d: Math.floor(sec / 86400), h: Math.floor((sec % 86400) / 3600), m: Math.floor((sec % 3600) / 60), s: sec % 60 });
     };
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [fixed]);
   return parts;
 }
 
-export function Countdown({ variant = "dark", className }: { variant?: "dark" | "light" | "compact"; className?: string }) {
-  const parts = useCountdown();
+export function Countdown({
+  variant = "dark",
+  className,
+  deadline,
+}: {
+  variant?: "dark" | "light" | "compact";
+  className?: string;
+  /** ISO end date; omitted = rolling demo timer */
+  deadline?: string | null;
+}) {
+  const parts = useCountdown(deadline);
   const cells: [keyof Parts, string][] = [
     ["s", "ثانیه"],
     ["m", "دقیقه"],

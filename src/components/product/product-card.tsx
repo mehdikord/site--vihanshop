@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Heart, Plus, ShoppingBag } from "lucide-react";
-import type { Product } from "@/lib/data/products";
+import { toCartProduct, type ProductSummary as Product } from "@/lib/types";
 import { useCart, useWishlist } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { toFa } from "@/lib/format";
@@ -29,7 +29,7 @@ export function ProductCard({
 
   const handleAdd = () => {
     if (soldOut) return;
-    add(product.id);
+    add(toCartProduct(product));
     openCart();
   };
 
@@ -41,7 +41,7 @@ export function ProductCard({
           className="relative block aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-muted"
           aria-label={product.name}
         >
-          <Image
+          {product.images[0] && <Image
             src={product.images[0]}
             alt={product.name}
             fill
@@ -51,15 +51,15 @@ export function ProductCard({
               "object-cover transition duration-700 ease-out group-hover/card:scale-[1.06]",
               soldOut && "opacity-60 grayscale",
             )}
-          />
-          <Image
+          />}
+          {product.images[1] && <Image
             src={product.images[1]}
             alt=""
             fill
             loading="lazy"
             sizes="(min-width: 1280px) 310px, 33vw"
             className="hidden object-cover opacity-0 transition-opacity duration-500 group-hover/card:opacity-100 md:block"
-          />
+          />}
           <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover/card:opacity-100" />
 
           <span className="absolute start-3 top-3 flex flex-col items-start gap-1.5">
@@ -132,11 +132,13 @@ export function ProductCard({
         </h3>
         <div className="mt-auto flex items-end justify-between pt-1">
           <Price price={product.price} finalPrice={product.finalPrice} discount={product.discount} />
-          <span
-            className="size-4 rounded-full border border-black/10 shadow-inner"
-            style={{ background: product.color.hex }}
-            title={product.color.name}
-          />
+          {product.color && (
+            <span
+              className="size-4 rounded-full border border-black/10 shadow-inner"
+              style={{ background: product.color.hex }}
+              title={product.color.name}
+            />
+          )}
         </div>
       </div>
     </article>

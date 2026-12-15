@@ -7,19 +7,27 @@ import { NewArrivals } from "@/components/home/new-arrivals";
 import { Features } from "@/components/home/features";
 import { Testimonials } from "@/components/home/testimonials";
 import { InstagramCta } from "@/components/home/instagram-cta";
-import { getBestsellers, getDeals, getNewArrivals } from "@/lib/data/products";
+import { getBestsellers, getCategories, getDeals, getNewArrivals, getTestimonials } from "@/lib/server/catalog";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [categories, bestsellers, deals, newArrivals, testimonials] = await Promise.all([
+    getCategories(),
+    getBestsellers(10),
+    getDeals(4),
+    getNewArrivals(6),
+    getTestimonials(),
+  ]);
+
   return (
     <>
       <Hero />
       <MarqueeBand />
-      <Categories />
-      <Bestsellers products={getBestsellers(10)} />
-      <Deals products={getDeals(4)} />
-      <NewArrivals products={getNewArrivals(6)} />
+      <Categories categories={categories} />
+      {bestsellers.length > 0 && <Bestsellers products={bestsellers} />}
+      <Deals products={deals} />
+      {newArrivals.length > 0 && <NewArrivals products={newArrivals} />}
       <Features />
-      <Testimonials />
+      <Testimonials testimonials={testimonials} />
       <InstagramCta />
     </>
   );

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
-import type { Product } from "@/lib/data/products";
+import type { ProductSummary as Product } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "./product-card";
 

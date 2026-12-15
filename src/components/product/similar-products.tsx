@@ -3,7 +3,7 @@
 import { Shapes } from "lucide-react";
 import { CarouselArrows, ProductCarousel, useCarouselNav } from "@/components/product/product-carousel";
 import { SectionHeading } from "@/components/shared/section-heading";
-import type { Product } from "@/lib/data/products";
+import type { ProductSummary as Product } from "@/lib/types";
 
 export function SimilarProducts({ products, categoryHref }: { products: Product[]; categoryHref: string }) {
   const { api, setApi, canPrev, canNext } = useCarouselNav();

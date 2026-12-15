@@ -6,26 +6,28 @@ import { ArrowLeft, Leaf, ShoppingBag, Zap } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import { Countdown } from "@/components/shared/countdown";
 import { SectionHeading } from "@/components/shared/section-heading";
-import type { Product } from "@/lib/data/products";
+import { toCartProduct, type ProductSummary as Product } from "@/lib/types";
 import { useCart } from "@/lib/store";
 import { formatNumber, toFa } from "@/lib/format";
 
 function DealCard({ product }: { product: Product }) {
   const add = useCart((s) => s.add);
   const openCart = useCart((s) => s.openCart);
-  // share of the deal stock that is already sold (sample data)
-  const soldPercent = 45 + ((product.id * 13) % 46);
+  // share of the available quantity that is already sold
+  const soldPercent = product.sold + product.stock > 0 ? Math.round((product.sold / (product.sold + product.stock)) * 100) : 0;
 
   return (
     <article className="group relative flex flex-col rounded-[2rem] bg-milk p-2.5 text-ink transition-transform duration-500 hover:-translate-y-2">
       <Link href={`/products/${product.slug}`} className="relative block aspect-square overflow-hidden rounded-[1.5rem] bg-muted">
-        <Image
-          src={product.images[0]}
-          alt={product.name}
-          fill
-          sizes="(min-width: 1024px) 280px, 50vw"
-          className="object-cover transition duration-700 group-hover:scale-110"
-        />
+        {product.images[0] && (
+          <Image
+            src={product.images[0]}
+            alt={product.name}
+            fill
+            sizes="(min-width: 1024px) 280px, 50vw"
+            className="object-cover transition duration-700 group-hover:scale-110"
+          />
+        )}
         <span className="absolute start-2.5 top-2.5 flex items-center gap-1 rounded-full bg-coral px-3 py-1.5 text-sm font-black text-white shadow-lg shadow-coral/40">
           <Zap className="size-3.5 fill-current" />
           {toFa(product.discount)}٪
@@ -59,7 +61,7 @@ function DealCard({ product }: { product: Product }) {
           <button
             type="button"
             onClick={() => {
-              add(product.id);
+              add(toCartProduct(product));
               openCart();
             }}
             aria-label={`افزودن ${product.name} به سبد خرید`}
@@ -74,6 +76,15 @@ function DealCard({ product }: { product: Product }) {
 }
 
 export function Deals({ products }: { products: Product[] }) {
+  // the section timer follows the deal that ends first
+  const deadline =
+    products
+      .map((p) => p.dealEndsAt)
+      .filter((d): d is string => !!d)
+      .sort()[0] ?? null;
+
+  if (products.length === 0) return null;
+
   return (
     <section className="px-3 md:px-5" id="deals">
       <div className="relative isolate overflow-hidden rounded-[2.5rem] bg-ink py-16 text-white md:rounded-[3.5rem] md:py-24">
@@ -97,7 +108,7 @@ export function Deals({ products }: { products: Product[] }) {
             />
             <div className="flex flex-col items-start gap-3 lg:items-end">
               <span className="text-xs font-bold text-white/60">زمان باقی‌مانده تا پایان تخفیف</span>
-              <Countdown variant="dark" />
+              <Countdown variant="dark" deadline={deadline} />
             </div>
           </div>
 

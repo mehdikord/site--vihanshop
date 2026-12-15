@@ -1,0 +1,383 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import type { Prisma } from "@/generated/prisma/client";
+import { TAGS } from "@/lib/cache-tags";
+import { faDate } from "@/lib/format";
+import { mediaUrl } from "@/lib/media";
+import type { CategoryItem, CartProduct, Product, ProductSummary, Review, ShippingOption, Testimonial } from "@/lib/types";
+import { db } from "./db";
+import { sanitizeRichText } from "./html";
+
+/* ------------------------------------------------------------------ */
+/* Mapping                                                             */
+/* ------------------------------------------------------------------ */
+
+const summarySelect = {
+  id: true,
+  slug: true,
+  name: true,
+  price: true,
+  discountPercent: true,
+  finalPrice: true,
+  stock: true,
+  soldCount: true,
+  ratingAvg: true,
+  reviewsCount: true,
+  isNew: true,
+  isBestseller: true,
+  isDeal: true,
+  dealEndsAt: true,
+  shortDescription: true,
+  createdAt: true,
+  category: { select: { slug: true, name: true } },
+  color: { select: { name: true, hex: true } },
+  material: { select: { name: true } },
+  images: { orderBy: { sortOrder: "asc" }, take: 2, select: { media: { select: { path: true } } } },
+} satisfies Prisma.ProductSelect;
+
+type SummaryRow = Prisma.ProductGetPayload<{ select: typeof summarySelect }>;
+
+/** a deal is only a deal while its end date is in the future */
+const dealActive = (row: { isDeal: boolean; dealEndsAt: Date | null }, now = Date.now()) => row.isDeal && (!row.dealEndsAt || row.dealEndsAt.getTime() > now);
+
+function toSummary(row: SummaryRow): ProductSummary {
+  const deal = dealActive(row);
+  return {
+    id: Number(row.id),
+    slug: row.slug,
+    name: row.name,
+    category: row.category.slug,
+    categoryName: row.category.name,
+    price: row.price,
+    // an expired deal no longer shows its discount badge as a "deal", but the discount itself stays
+    discount: row.discountPercent,
+    finalPrice: row.finalPrice,
+    images: row.images.map((i) => mediaUrl(i.media.path)),
+    material: row.material?.name ?? "",
+    color: row.color ? { name: row.color.name, hex: row.color.hex } : null,
+    short: row.shortDescription ?? "",
+    rating: Number(row.ratingAvg),
+    reviewCount: row.reviewsCount,
+    sold: row.soldCount,
+    stock: row.stock,
+    isNew: row.isNew,
+    isBestseller: row.isBestseller,
+    isDeal: deal,
+    dealEndsAt: deal && row.dealEndsAt ? row.dealEndsAt.toISOString() : null,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+const published = { status: "published", category: { isActive: true } } satisfies Prisma.ProductWhereInput;
+
+/* ------------------------------------------------------------------ */
+/* Categories                                                          */
+/* ------------------------------------------------------------------ */
+
+export async function getCategories(): Promise<CategoryItem[]> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+
+  // top-level categories with their sub categories; counts include the whole subtree
+  const countSelect = { _count: { select: { products: { where: { status: "published" } } } } } satisfies Prisma.CategorySelect;
+  const rows = await db.category.findMany({
+    where: { isActive: true, parentId: null },
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      tagline: true,
+      tone: true,
+      image: { select: { path: true } },
+      ...countSelect,
+      children: {
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+        select: { slug: true, name: true, ...countSelect },
+      },
+    },
+  });
+  return rows.map((c) => {
+    const children = c.children.map((s) => ({ slug: s.slug, name: s.name, productCount: s._count.products }));
+    return {
+      id: Number(c.id),
+      slug: c.slug,
+      name: c.name,
+      tagline: c.tagline ?? "",
+      tone: c.tone,
+      image: mediaUrl(c.image?.path),
+      productCount: c._count.products + children.reduce((sum, s) => sum + s.productCount, 0),
+      children,
+    };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Home page lists                                                     */
+/* ------------------------------------------------------------------ */
+
+export async function getBestsellers(limit = 10): Promise<ProductSummary[]> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+  const rows = await db.product.findMany({ where: { ...published, isBestseller: true }, orderBy: { soldCount: "desc" }, take: limit, select: summarySelect });
+  return rows.map(toSummary);
+}
+
+export async function getNewArrivals(limit = 8): Promise<ProductSummary[]> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+  const rows = await db.product.findMany({ where: { ...published, isNew: true }, orderBy: { createdAt: "desc" }, take: limit, select: summarySelect });
+  return rows.map(toSummary);
+}
+
+export async function getDeals(limit = 4): Promise<ProductSummary[]> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("minutes");
+  const now = new Date();
+  const rows = await db.product.findMany({
+    where: { ...published, isDeal: true, stock: { gt: 0 }, OR: [{ dealEndsAt: null }, { dealEndsAt: { gt: now } }] },
+    orderBy: { discountPercent: "desc" },
+    take: limit,
+    select: summarySelect,
+  });
+  return rows.map(toSummary);
+}
+
+/* ------------------------------------------------------------------ */
+/* Catalog (filters + pagination happen in the database)               */
+/* ------------------------------------------------------------------ */
+
+export const CATALOG_SORTS = ["newest", "popular", "bestselling", "cheapest", "expensive", "discount"] as const;
+export type CatalogSort = (typeof CATALOG_SORTS)[number];
+
+export type CatalogFilters = {
+  q: string;
+  category: string[];
+  material: string[];
+  color: string[];
+  min: number | null;
+  max: number | null;
+  stock: boolean;
+  deal: boolean;
+  sort: CatalogSort;
+  page: number;
+};
+
+export const CATALOG_PAGE_SIZE = 12;
+
+const orderBy: Record<CatalogSort, Prisma.ProductOrderByWithRelationInput[]> = {
+  newest: [{ createdAt: "desc" }, { id: "desc" }],
+  popular: [{ ratingAvg: "desc" }, { reviewsCount: "desc" }],
+  bestselling: [{ soldCount: "desc" }, { id: "desc" }],
+  cheapest: [{ finalPrice: "asc" }, { id: "desc" }],
+  expensive: [{ finalPrice: "desc" }, { id: "desc" }],
+  discount: [{ discountPercent: "desc" }, { id: "desc" }],
+};
+
+export async function getCatalog(filters: CatalogFilters) {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+
+  const and: Prisma.ProductWhereInput[] = [published];
+  if (filters.q) {
+    and.push({
+      OR: [{ name: { contains: filters.q } }, { shortDescription: { contains: filters.q } }, { category: { name: { contains: filters.q } } }, { material: { name: { contains: filters.q } } }],
+    });
+  }
+  // a top-level category also matches the products of its sub categories
+  if (filters.category.length)
+    and.push({ OR: [{ category: { slug: { in: filters.category } } }, { category: { parent: { slug: { in: filters.category } } } }] });
+  if (filters.material.length) and.push({ material: { name: { in: filters.material } } });
+  if (filters.color.length) and.push({ color: { name: { in: filters.color } } });
+  if (filters.min !== null) and.push({ finalPrice: { gte: filters.min } });
+  if (filters.max !== null) and.push({ finalPrice: { lte: filters.max } });
+  if (filters.stock) and.push({ stock: { gt: 0 } });
+  if (filters.deal) and.push({ discountPercent: { gt: 0 } });
+  const where: Prisma.ProductWhereInput = { AND: and };
+
+  const total = await db.product.count({ where });
+  const pageCount = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE));
+  const page = Math.min(filters.page, pageCount);
+  const rows = await db.product.findMany({ where, orderBy: orderBy[filters.sort], skip: (page - 1) * CATALOG_PAGE_SIZE, take: CATALOG_PAGE_SIZE, select: summarySelect });
+
+  return { items: rows.map(toSummary), total, page, pageCount };
+}
+
+export type CatalogFacets = Awaited<ReturnType<typeof getCatalogFacets>>;
+
+export async function getCatalogFacets() {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+
+  const [categories, materials, colors, bounds] = await Promise.all([
+    getCategories(),
+    db.material.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { name: true, _count: { select: { products: { where: published } } } } }),
+    db.color.findMany({ orderBy: [{ sortOrder: "asc" }, { name: "asc" }], select: { name: true, hex: true, _count: { select: { products: { where: published } } } } }),
+    db.product.aggregate({ where: published, _min: { finalPrice: true }, _max: { finalPrice: true } }),
+  ]);
+
+  const min = Math.floor((bounds._min.finalPrice ?? 0) / 100000) * 100000;
+  const max = Math.max(min + 100000, Math.ceil((bounds._max.finalPrice ?? 0) / 100000) * 100000);
+
+  return {
+    categories: categories.map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      tagline: c.tagline,
+      count: c.productCount,
+      children: c.children.map((s) => ({ slug: s.slug, name: s.name, count: s.productCount })),
+    })),
+    materials: materials.filter((m) => m._count.products > 0).map((m) => ({ name: m.name, count: m._count.products })),
+    colors: colors.filter((c) => c._count.products > 0).map((c) => ({ name: c.name, hex: c.hex })),
+    priceBounds: { min, max },
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Product page                                                        */
+/* ------------------------------------------------------------------ */
+
+export async function getProductSlugs(limit = 200): Promise<string[]> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+  const rows = await db.product.findMany({ where: published, orderBy: { soldCount: "desc" }, take: limit, select: { slug: true } });
+  return rows.map((r) => r.slug);
+}
+
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+
+  if (!slug || slug.length > 220) return null;
+  const row = await db.product.findFirst({
+    where: { ...published, slug },
+    select: {
+      ...summarySelect,
+      images: { orderBy: { sortOrder: "asc" }, select: { media: { select: { path: true } } } },
+      description: true,
+      features: true,
+      specs: true,
+      metaTitle: true,
+      metaDescription: true,
+      brand: { select: { name: true, slug: true, isActive: true } },
+    },
+  });
+  if (!row) return null;
+
+  const features = Array.isArray(row.features) ? row.features.filter((f): f is string => typeof f === "string") : [];
+  const specs = Array.isArray(row.specs)
+    ? row.specs.filter((s): s is { label: string; value: string } => !!s && typeof s === "object" && "label" in s && "value" in s).map((s) => ({ label: String(s.label), value: String(s.value) }))
+    : [];
+
+  return {
+    ...toSummary(row),
+    // sanitized on write as well; sanitizing again here keeps old/imported rows safe
+    description: sanitizeRichText(row.description),
+    features,
+    specs,
+    brand: row.brand?.isActive ? { name: row.brand.name, slug: row.brand.slug } : null,
+    metaTitle: row.metaTitle,
+    metaDescription: row.metaDescription,
+  };
+}
+
+export async function getSimilar(product: Pick<Product, "id" | "category" | "material">, limit = 10): Promise<ProductSummary[]> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+
+  const same = await db.product.findMany({
+    where: { ...published, category: { slug: product.category, isActive: true }, id: { not: BigInt(product.id) } },
+    orderBy: { soldCount: "desc" },
+    take: limit,
+    select: summarySelect,
+  });
+  let rows = same;
+  if (rows.length < limit && product.material) {
+    const others = await db.product.findMany({
+      where: { ...published, material: { name: product.material }, category: { slug: { not: product.category }, isActive: true } },
+      orderBy: { soldCount: "desc" },
+      take: limit - rows.length,
+      select: summarySelect,
+    });
+    rows = [...rows, ...others];
+  }
+  return rows.map(toSummary);
+}
+
+export type ReviewSummary = { reviews: Review[]; distribution: { stars: number; count: number }[] };
+
+export async function getProductReviews(productId: number): Promise<ReviewSummary> {
+  "use cache";
+  cacheTag(TAGS.reviews);
+  cacheLife("hours");
+
+  const where = { productId: BigInt(productId), status: "approved" } satisfies Prisma.ProductReviewWhereInput;
+  const [rows, groups] = await Promise.all([
+    db.productReview.findMany({ where, orderBy: { createdAt: "desc" }, take: 30 }),
+    db.productReview.groupBy({ by: ["rating"], where, _count: { _all: true } }),
+  ]);
+  return {
+    reviews: rows.map((r) => ({
+      id: String(r.id),
+      author: r.authorName,
+      city: r.city ?? "",
+      rating: r.rating,
+      date: faDate(r.createdAt),
+      title: r.title ?? "",
+      body: r.body,
+      verified: r.isVerifiedBuyer,
+      reply: r.adminReply,
+    })),
+    distribution: [5, 4, 3, 2, 1].map((stars) => ({ stars, count: groups.find((g) => g.rating === stars)?._count._all ?? 0 })),
+  };
+}
+
+/** Published products by id, in the order of `ids` (uncached: used by per-user pages). */
+export async function getProductsByIds(ids: number[]): Promise<ProductSummary[]> {
+  const clean = Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0))).slice(0, 200);
+  if (!clean.length) return [];
+  const rows = await db.product.findMany({ where: { ...published, id: { in: clean.map(BigInt) } }, select: summarySelect });
+  const byId = new Map(rows.map((row) => [Number(row.id), toSummary(row)]));
+  return clean.map((id) => byId.get(id)).filter((p): p is ProductSummary => !!p);
+}
+
+/** Fresh snapshots for the cart (uncached lookups are small and must reflect real stock). */
+export async function getCartProducts(ids: number[]): Promise<CartProduct[]> {
+  const clean = Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0))).slice(0, 50);
+  if (!clean.length) return [];
+  const rows = await db.product.findMany({ where: { ...published, id: { in: clean.map(BigInt) } }, select: summarySelect });
+  return rows.map((row) => {
+    const p = toSummary(row);
+    return { id: p.id, slug: p.slug, name: p.name, categoryName: p.categoryName, price: p.price, discount: p.discount, finalPrice: p.finalPrice, stock: p.stock, image: p.images[0] ?? "" };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Content                                                             */
+/* ------------------------------------------------------------------ */
+
+export async function getTestimonials(): Promise<Testimonial[]> {
+  "use cache";
+  cacheTag(TAGS.testimonials);
+  cacheLife("days");
+  const rows = await db.testimonial.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+  return rows.map((t) => ({ name: t.name, city: t.city ?? "", rating: t.rating, text: t.text, product: t.productName ?? "", tone: t.tone }));
+}
+
+export async function getShippingOptions(): Promise<ShippingOption[]> {
+  "use cache";
+  cacheTag(TAGS.shipping);
+  cacheLife("days");
+  const rows = await db.shippingMethod.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: "asc" }, { id: "asc" }] });
+  return rows.map((m) => ({ id: m.code, title: m.title, desc: m.description ?? "", price: m.price, eta: m.eta ?? "" }));
+}

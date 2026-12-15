@@ -4,22 +4,28 @@ import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import { ContactForm } from "@/components/contact/contact-form";
 import { StoreMap } from "@/components/contact/store-map";
 import { InstagramIcon } from "@/components/layout/logo";
-import { mapLinks, site } from "@/lib/site";
+import { mapLinksFor } from "@/lib/settings";
+import { getSiteInfo } from "@/lib/server/settings";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "تماس با ما",
-  description: "راه‌های ارتباط با ویهان شاپ: تلفن، اینستاگرام، تلگرام، واتساپ و نشانی فروشگاه در گرگان روی نقشه.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSiteInfo();
+  return {
+    title: "تماس با ما",
+    description: `راه‌های ارتباط با ${site.name}: تلفن، اینستاگرام، تلگرام، واتساپ و نشانی فروشگاه${site.address.city ? ` در ${site.address.city}` : ""} روی نقشه.`,
+  };
+}
 
-const channels = [
-  { icon: Phone, label: "تلفن فروشگاه", value: site.phone.display, href: site.phone.href, hint: "پاسخ‌گویی در ساعات کاری" },
-  { icon: InstagramIcon, label: "اینستاگرام", value: site.instagram.handle, href: site.instagram.url, hint: "سریع‌ترین راه: دایرکت", external: true },
-  { icon: Send, label: "تلگرام", value: site.telegram.handle, href: site.telegram.url, hint: "ثبت سفارش و پیگیری", external: true },
-  { icon: MessageCircle, label: "واتساپ", value: site.whatsapp.display, href: site.whatsapp.url, hint: "ارسال عکس و مشاوره", external: true },
-];
+export default async function ContactPage() {
+  const site = await getSiteInfo();
+  const mapLinks = mapLinksFor(site);
+  const channels = [
+    { icon: Phone, label: "تلفن فروشگاه", value: site.phone.display, href: site.phone.href, hint: "پاسخ‌گویی در ساعات کاری" },
+    { icon: InstagramIcon, label: "اینستاگرام", value: site.instagram.handle, href: site.instagram.url, hint: "سریع‌ترین راه: دایرکت", external: true },
+    { icon: Send, label: "تلگرام", value: site.telegram.handle, href: site.telegram.url, hint: "ثبت سفارش و پیگیری", external: true },
+    { icon: MessageCircle, label: "واتساپ", value: site.whatsapp.display, href: site.whatsapp.url, hint: "ارسال عکس و مشاوره", external: true },
+  ].filter((c) => c.value && c.href);
 
-export default function ContactPage() {
   return (
     <>
       {/* intro */}
@@ -79,7 +85,7 @@ export default function ContactPage() {
         <AnimatedContent distance={60} duration={1} threshold={0.1}>
           <div className="relative overflow-hidden rounded-[2.5rem] border border-border bg-sand md:rounded-[3.5rem]">
             <div className="h-[24rem] md:h-[40rem]">
-              <StoreMap />
+              <StoreMap site={site} />
             </div>
 
             {/* soft edge so the map blends into the page */}
@@ -93,7 +99,7 @@ export default function ContactPage() {
                     <span className="absolute inline-flex size-full animate-ping rounded-full bg-coral opacity-70" />
                     <span className="relative inline-flex size-2.5 rounded-full bg-coral" />
                   </span>
-                  فروشگاه حضوری ویهان
+                  فروشگاه حضوری {site.name}
                 </p>
                 <h2 className="relative mt-3 font-display text-3xl leading-tight md:text-4xl">بیایید از نزدیک ببینید</h2>
                 <p className="relative mt-3 flex gap-2.5 text-sm leading-7 text-cream/80">
@@ -160,6 +166,7 @@ export default function ContactPage() {
                   <span className="text-xs text-muted-foreground">هفت روز هفته، قبل و بعد از خرید</span>
                 </span>
               </li>
+              {site.email && (
               <li className="flex items-center gap-4 rounded-[1.5rem] bg-sand/70 p-4">
                 <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-ink text-cream">
                   <Mail className="size-5.5" />
@@ -171,6 +178,8 @@ export default function ContactPage() {
                   </a>
                 </span>
               </li>
+              )}
+              {site.mobile.display && (
               <li className="flex items-center gap-4 rounded-[1.5rem] bg-sand/70 p-4">
                 <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-ink text-cream">
                   <Phone className="size-5.5" />
@@ -182,6 +191,7 @@ export default function ContactPage() {
                   </a>
                 </span>
               </li>
+              )}
             </ul>
           </AnimatedContent>
 

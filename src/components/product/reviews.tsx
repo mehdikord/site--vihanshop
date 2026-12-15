@@ -1,61 +1,61 @@
 "use client";
 
-import { useState } from "react";
-import { BadgeCheck, MessageSquarePlus, Star, ThumbsUp } from "lucide-react";
+import { useState, useTransition } from "react";
+import { BadgeCheck, MessageSquarePlus, Reply, Star, ThumbsUp } from "lucide-react";
 import { toast } from "sonner";
-import type { Review } from "@/lib/data/reviews";
+import { submitReviewAction } from "@/app/(shop)/_actions/review";
+import type { ReviewSummary } from "@/lib/server/catalog";
 import { toFa } from "@/lib/format";
+import { useAuth } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { Stars } from "./price";
 
 const tones = ["bg-coral-soft", "bg-sand", "bg-sand", "bg-sand", "bg-sand", "bg-coral-soft"];
 
 export function Reviews({
-  initial,
+  productId,
+  summary,
   rating,
   reviewCount,
 }: {
-  initial: Review[];
+  productId: number;
+  summary: ReviewSummary;
   rating: number;
   reviewCount: number;
 }) {
-  const [reviews, setReviews] = useState(initial);
+  const { reviews, distribution } = summary;
   const [stars, setStars] = useState(5);
   const [hover, setHover] = useState(0);
   const [name, setName] = useState("");
+  const user = useAuth((s) => s.user);
   const [body, setBody] = useState("");
+  const [website, setWebsite] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [liked, setLiked] = useState<string[]>([]);
+  const [pending, startTransition] = useTransition();
 
-  // sample distribution derived from the average rating
-  const dist = [5, 4, 3, 2, 1].map((s) => {
-    const base = s === 5 ? rating - 3.9 : s === 4 ? 5.15 - rating : s === 3 ? 0.07 : 0.02;
-    return { s, pct: 0 + Math.max(1, Math.round(base * 100)) };
-  });
-  const total = dist.reduce((a, d) => a + d.pct, 0);
+  const total = distribution.reduce((a, d) => a + d.count, 0);
+  const dist = distribution.map((d) => ({ s: d.stars, pct: total ? Math.round((d.count / total) * 100) : 0 }));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (body.trim().length < 5) {
-      toast.error("لطفاً نظر خود را کمی کامل‌تر بنویسید");
+    if (body.trim().length < 10) {
+      setErrors({ body: "لطفاً نظر خود را کمی کامل‌تر بنویسید (حداقل ۱۰ کاراکتر)" });
       return;
     }
-    setReviews((r) => [
-      {
-        id: `local-${r.length}`,
-        author: name.trim() || "کاربر ویهان",
-        city: "",
-        rating: stars,
-        title: "نظر شما",
-        body: body.trim(),
-        date: "همین حالا",
-        verified: false,
-      },
-      ...r,
-    ]);
-    setBody("");
-    setName("");
-    setStars(5);
-    toast.success("نظر شما ثبت شد؛ ممنون از همراهی‌تان 🌿");
+    startTransition(async () => {
+      const res = await submitReviewAction({ productId, rating: stars, name: user ? "" : name, body, website });
+      if (!res.ok) {
+        setErrors(res.errors ?? {});
+        toast.error(res.message);
+        return;
+      }
+      setErrors({});
+      setBody("");
+      setName("");
+      setStars(5);
+      toast.success(res.message ?? "نظر شما ثبت شد");
+    });
   };
 
   return (
@@ -77,15 +77,15 @@ export function Reviews({
                   {toFa(d.s)} <Star className="size-3 fill-apricot text-apricot" />
                 </span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-milk/10">
-                  <span className="block h-full rounded-full bg-gradient-to-l from-apricot to-coral" style={{ width: `${(d.pct / total) * 100}%` }} />
+                  <span className="block h-full rounded-full bg-gradient-to-l from-apricot to-coral" style={{ width: `${d.pct}%` }} />
                 </span>
-                <span className="w-9 text-end text-white/60">{toFa(Math.round((d.pct / total) * 100))}٪</span>
+                <span className="w-9 text-end text-white/60">{toFa(d.pct)}٪</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <form onSubmit={submit} className="rounded-[2rem] border border-border bg-milk p-6">
+        <form onSubmit={submit} className="relative rounded-[2rem] border border-border bg-milk p-6">
           <h3 className="flex items-center gap-2 text-base font-black text-ink">
             <MessageSquarePlus className="size-5 text-coral" /> نظر شما چیست؟
           </h3>
@@ -103,27 +103,62 @@ export function Reviews({
               </button>
             ))}
           </div>
+          {/* honeypot */}
           <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="نام شما (اختیاری)"
-            className="mt-4 h-12 w-full rounded-2xl border border-border bg-cream px-4 text-sm outline-none transition focus:border-coral focus:ring-4 focus:ring-coral/15"
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            className="absolute -start-[9999px] size-px opacity-0"
           />
+          {user ? (
+            <p className="mt-4 rounded-2xl bg-cream px-4 py-3 text-xs text-muted-foreground">
+              با نام <b className="text-ink">{user.fullName || "کاربر ویهان"}</b> منتشر می‌شود.
+            </p>
+          ) : (
+            <input
+              value={name}
+              maxLength={60}
+              aria-label="نام شما"
+              onChange={(e) => setName(e.target.value)}
+              placeholder="نام شما (اختیاری)"
+              className="mt-4 h-12 w-full rounded-2xl border border-border bg-cream px-4 text-sm outline-none transition focus:border-coral focus:ring-4 focus:ring-coral/15"
+            />
+          )}
           <textarea
             value={body}
+            maxLength={2000}
+            aria-label="متن نظر"
+            aria-invalid={!!errors.body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="تجربه‌ی خود از این محصول را بنویسید…"
             rows={4}
             className="mt-3 w-full resize-none rounded-2xl border border-border bg-cream px-4 py-3 text-sm leading-7 outline-none transition focus:border-coral focus:ring-4 focus:ring-coral/15"
           />
-          <button type="submit" className="mt-3 h-12 w-full rounded-full bg-ink text-sm font-extrabold text-white transition hover:bg-coral">
-            ثبت نظر
+          {errors.body && <p className="mt-2 text-xs font-bold text-coral">{errors.body}</p>}
+          <button
+            type="submit"
+            disabled={pending}
+            className="mt-3 h-12 w-full rounded-full bg-ink text-sm font-extrabold text-white transition hover:bg-coral disabled:opacity-60"
+          >
+            {pending ? "در حال ثبت…" : "ثبت نظر"}
           </button>
+          <p className="mt-3 text-center text-[0.7rem] leading-5 text-muted-foreground">نظرها پس از بررسی و تایید نمایش داده می‌شوند.</p>
         </form>
       </div>
 
       {/* list */}
-      <ul className="space-y-4">
+      {reviews.length === 0 && (
+        <div className="flex flex-col items-center justify-center rounded-[2rem] border-2 border-dashed border-border bg-milk px-6 py-16 text-center">
+          <MessageSquarePlus className="size-10 text-coral" strokeWidth={1.5} />
+          <p className="mt-4 text-base font-black text-ink">هنوز نظری برای این محصول ثبت نشده</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">اولین نفری باشید که تجربه‌اش را به اشتراک می‌گذارد.</p>
+        </div>
+      )}
+      <ul className={cn("space-y-4", reviews.length === 0 && "hidden")}>
         {reviews.map((r, i) => {
           const isLiked = liked.includes(r.id);
           return (
@@ -150,8 +185,16 @@ export function Reviews({
                 </div>
                 <Stars value={r.rating} />
               </div>
-              <h4 className="mt-4 text-sm font-extrabold text-ink">{r.title}</h4>
-              <p className="mt-1.5 text-sm leading-8 text-ink/75">{r.body}</p>
+              {r.title && <h4 className="mt-4 text-sm font-extrabold text-ink">{r.title}</h4>}
+              <p className={cn("whitespace-pre-line text-sm leading-8 text-ink/75", r.title ? "mt-1.5" : "mt-4")}>{r.body}</p>
+              {r.reply && (
+                <div className="mt-4 rounded-2xl bg-cream p-4">
+                  <p className="flex items-center gap-1.5 text-xs font-extrabold text-coral">
+                    <Reply className="size-3.5" /> پاسخ ویهان
+                  </p>
+                  <p className="mt-1.5 whitespace-pre-line text-sm leading-7 text-ink/80">{r.reply}</p>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setLiked((l) => (isLiked ? l.filter((x) => x !== r.id) : [...l, r.id]))}

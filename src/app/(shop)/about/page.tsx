@@ -7,7 +7,7 @@ import CountUp from "@/components/reactbits/CountUp";
 import { AboutHero } from "@/components/about/about-hero";
 import { ScrollHighlight } from "@/components/about/scroll-highlight";
 import { InstagramIcon } from "@/components/layout/logo";
-import { site } from "@/lib/site";
+import { getSiteInfo } from "@/lib/server/settings";
 
 export const metadata: Metadata = {
   title: "درباره ما",
@@ -38,7 +38,8 @@ const journey = [
 const eyebrow = "inline-flex items-center gap-1.5 rounded-full bg-coral/10 px-3.5 py-1.5 text-xs font-extrabold text-coral";
 const h2 = "mt-3 text-[clamp(1.35rem,2.6vw,2rem)] font-black leading-[1.55] tracking-tight";
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const site = await getSiteInfo();
   return (
     <>
       <AboutHero />
@@ -210,6 +211,7 @@ export default function AboutPage() {
                 مشاهده محصولات
                 <ArrowLeft className="size-5 transition-transform group-hover:-translate-x-1" />
               </Link>
+              {site.instagram.url && (
               <a
                 href={site.instagram.url}
                 target="_blank"
@@ -218,6 +220,7 @@ export default function AboutPage() {
               >
                 <InstagramIcon /> <span dir="ltr">{site.instagram.handle}</span>
               </a>
+              )}
             </div>
           </div>
         </AnimatedContent>

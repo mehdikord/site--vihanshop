@@ -2,28 +2,41 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { productMap, type Product } from "./data/products";
+import { toast } from "sonner";
+import { setWishlistAction } from "@/app/(shop)/users/actions";
+import type { SessionUser } from "./account";
+import type { CartProduct, ShippingOption } from "./types";
 
 /* ------------------------------------------------------------------ */
 /* Cart                                                                */
 /* ------------------------------------------------------------------ */
 
-export type CartItem = { id: number; qty: number };
+/**
+ * The cart keeps a small product snapshot per line so the drawer renders instantly.
+ * Snapshots are refreshed from the database when the site loads (see CartSync), and
+ * the server recomputes every price and stock check when the order is placed.
+ */
+export type CartItem = { id: number; qty: number; product: CartProduct };
+
+/** hard ceiling per cart line; the shop setting `maxQtyPerItem` (≤ this) is the effective limit */
+export const MAX_QTY_PER_ITEM = 50;
 
 type CartState = {
   items: CartItem[];
   isOpen: boolean;
   hydrated: boolean;
-  add: (id: number, qty?: number) => void;
+  add: (product: CartProduct, qty?: number) => void;
   remove: (id: number) => void;
   setQty: (id: number, qty: number) => void;
+  /** replaces product snapshots with fresh data; drops products that no longer exist */
+  sync: (fresh: CartProduct[], limit?: number) => void;
   clear: () => void;
   openCart: () => void;
   closeCart: () => void;
   setOpen: (open: boolean) => void;
 };
 
-const maxFor = (id: number) => Math.max(1, Math.min(productMap.get(id)?.stock ?? 1, 10));
+const maxFor = (p: CartProduct) => Math.max(1, Math.min(p.stock, MAX_QTY_PER_ITEM));
 
 export const useCart = create<CartState>()(
   persist(
@@ -31,29 +44,38 @@ export const useCart = create<CartState>()(
       items: [],
       isOpen: false,
       hydrated: false,
-      add: (id, qty = 1) =>
+      add: (product, qty = 1) =>
         set((s) => {
-          const existing = s.items.find((i) => i.id === id);
+          if (product.stock <= 0) return s;
+          const existing = s.items.find((i) => i.id === product.id);
           const items = existing
-            ? s.items.map((i) => (i.id === id ? { ...i, qty: Math.min(i.qty + qty, maxFor(id)) } : i))
-            : [...s.items, { id, qty: Math.min(qty, maxFor(id)) }];
+            ? s.items.map((i) => (i.id === product.id ? { ...i, product, qty: Math.min(i.qty + qty, maxFor(product)) } : i))
+            : [...s.items, { id: product.id, product, qty: Math.min(qty, maxFor(product)) }];
           return { items };
         }),
       remove: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id) })),
       setQty: (id, qty) =>
         set((s) => ({
-          items:
-            qty <= 0
-              ? s.items.filter((i) => i.id !== id)
-              : s.items.map((i) => (i.id === id ? { ...i, qty: Math.min(qty, maxFor(id)) } : i)),
+          items: qty <= 0 ? s.items.filter((i) => i.id !== id) : s.items.map((i) => (i.id === id ? { ...i, qty: Math.min(qty, maxFor(i.product)) } : i)),
         })),
+      sync: (fresh, limit = MAX_QTY_PER_ITEM) =>
+        set((s) => {
+          const byId = new Map(fresh.map((p) => [p.id, p]));
+          const items = s.items
+            .filter((i) => byId.has(i.id) && byId.get(i.id)!.stock > 0)
+            .map((i) => {
+              const product = byId.get(i.id)!;
+              return { ...i, product, qty: Math.max(1, Math.min(i.qty, maxFor(product), limit)) };
+            });
+          return { items };
+        }),
       clear: () => set({ items: [] }),
       openCart: () => set({ isOpen: true }),
       closeCart: () => set({ isOpen: false }),
       setOpen: (isOpen) => set({ isOpen }),
     }),
     {
-      name: "vihan-cart",
+      name: "vihan-cart-v2",
       partialize: (s) => ({ items: s.items }),
       skipHydration: true,
       onRehydrateStorage: () => () => {
@@ -63,9 +85,7 @@ export const useCart = create<CartState>()(
   ),
 );
 
-export const FREE_SHIPPING_THRESHOLD = 1_500_000;
-
-export type CartLine = { product: Product; qty: number; lineTotal: number; lineOriginal: number };
+export type CartLine = { product: CartProduct; qty: number; lineTotal: number; lineOriginal: number };
 
 export type CartSummary = {
   lines: CartLine[];
@@ -76,22 +96,18 @@ export type CartSummary = {
   discount: number;
   /** payable for goods (without shipping) */
   total: number;
+  freeShippingThreshold: number;
   freeShippingLeft: number;
   freeShippingProgress: number;
 };
 
-export function summarize(items: CartItem[]): CartSummary {
-  const lines: CartLine[] = [];
-  for (const item of items) {
-    const product = productMap.get(item.id);
-    if (!product) continue;
-    lines.push({
-      product,
-      qty: item.qty,
-      lineTotal: product.finalPrice * item.qty,
-      lineOriginal: product.price * item.qty,
-    });
-  }
+export function summarize(items: CartItem[], freeShippingThreshold: number): CartSummary {
+  const lines: CartLine[] = items.map((item) => ({
+    product: item.product,
+    qty: item.qty,
+    lineTotal: item.product.finalPrice * item.qty,
+    lineOriginal: item.product.price * item.qty,
+  }));
   const subtotal = lines.reduce((s, l) => s + l.lineOriginal, 0);
   const total = lines.reduce((s, l) => s + l.lineTotal, 0);
   return {
@@ -100,114 +116,120 @@ export function summarize(items: CartItem[]): CartSummary {
     subtotal,
     discount: subtotal - total,
     total,
-    freeShippingLeft: Math.max(0, FREE_SHIPPING_THRESHOLD - total),
-    freeShippingProgress: Math.min(100, Math.round((total / FREE_SHIPPING_THRESHOLD) * 100)),
+    freeShippingThreshold,
+    freeShippingLeft: freeShippingThreshold > 0 ? Math.max(0, freeShippingThreshold - total) : 0,
+    freeShippingProgress: freeShippingThreshold > 0 ? Math.min(100, Math.round((total / freeShippingThreshold) * 100)) : 100,
   };
-}
-
-export function useCartSummary(): CartSummary & { hydrated: boolean } {
-  const items = useCart((s) => s.items);
-  const hydrated = useCart((s) => s.hydrated);
-  return { ...summarize(items), hydrated };
 }
 
 /* ------------------------------------------------------------------ */
 /* Checkout                                                            */
 /* ------------------------------------------------------------------ */
 
-export type ShippingMethod = { id: string; title: string; desc: string; price: number; eta: string };
-
-export const shippingMethods: ShippingMethod[] = [
-  { id: "post", title: "پست پیشتاز", desc: "ارسال به سراسر ایران", price: 65_000, eta: "۳ تا ۵ روز کاری" },
-  { id: "tipax", title: "تیپاکس", desc: "ارسال سریع به مراکز استان‌ها", price: 95_000, eta: "۱ تا ۳ روز کاری" },
-  { id: "courier", title: "پیک ویهان (ویژه گرگان)", desc: "تحویل در همان روز", price: 40_000, eta: "امروز تا ۴ ساعت" },
-];
-
-export type PaymentMethod = { id: string; title: string; desc: string };
-
-export const paymentMethods: PaymentMethod[] = [
-  { id: "online", title: "پرداخت اینترنتی", desc: "درگاه امن بانکی با تمام کارت‌های شتاب" },
-  { id: "snapppay", title: "پرداخت قسطی اسنپ‌پی", desc: "در ۴ قسط، بدون کارمزد" },
-  { id: "card", title: "کارت به کارت", desc: "ارسال رسید پس از ثبت سفارش" },
-];
-
+/** What the buyer chose on the checkout page (the address itself is read again on the server). */
 export type CheckoutInfo = {
   firstName: string;
   lastName: string;
   phone: string;
-  province: string;
-  city: string;
-  address: string;
-  postalCode: string;
+  addressId: number;
+  /** display copy of the chosen address for the invoice preview */
+  address: { province: string; city: string; address: string; postalCode: string };
   note: string;
   shipping: string;
 };
 
-export type Order = {
-  number: string;
-  createdAt: string;
-  info: CheckoutInfo;
-};
-
 type CheckoutState = {
-  order: Order | null;
-  setOrder: (order: Order) => void;
+  info: CheckoutInfo | null;
+  setInfo: (info: CheckoutInfo) => void;
   reset: () => void;
 };
 
 export const useCheckout = create<CheckoutState>()(
   persist(
     (set) => ({
-      order: null,
-      setOrder: (order) => set({ order }),
-      reset: () => set({ order: null }),
+      info: null,
+      setInfo: (info) => set({ info }),
+      reset: () => set({ info: null }),
     }),
-    { name: "vihan-checkout", skipHydration: true },
+    { name: "vihan-checkout-v3", skipHydration: true },
   ),
 );
 
-export function shippingCost(methodId: string, goodsTotal: number): number {
-  if (goodsTotal >= FREE_SHIPPING_THRESHOLD) return 0;
-  return shippingMethods.find((m) => m.id === methodId)?.price ?? shippingMethods[0].price;
+export function shippingCost(method: ShippingOption | undefined, goodsTotal: number, freeShippingThreshold: number): number {
+  if (!method) return 0;
+  if (freeShippingThreshold > 0 && goodsTotal >= freeShippingThreshold) return 0;
+  return method.price;
 }
 
 /* ------------------------------------------------------------------ */
-/* Auth (mock)                                                         */
+/* Auth (the server session is the source of truth; see SessionSync)   */
 /* ------------------------------------------------------------------ */
 
 type AuthState = {
-  phone: string | null;
-  login: (phone: string) => void;
-  logout: () => void;
+  /** last known signed-in customer (kept locally so the header renders instantly) */
+  user: SessionUser | null;
+  /** true once the session was confirmed with the server during this visit */
+  checked: boolean;
+  setUser: (user: SessionUser | null) => void;
 };
 
 export const useAuth = create<AuthState>()(
   persist(
     (set) => ({
-      phone: null,
-      login: (phone) => set({ phone }),
-      logout: () => set({ phone: null }),
+      user: null,
+      checked: false,
+      setUser: (user) => set({ user, checked: true }),
     }),
-    { name: "vihan-auth", skipHydration: true },
+    { name: "vihan-auth-v2", skipHydration: true, partialize: (s) => ({ user: s.user }) },
   ),
 );
+
+/** Clears everything that belongs to the signed-out account on this device. */
+export function clearAccountState() {
+  useAuth.getState().setUser(null);
+  useWishlist.setState({ ids: [] });
+  useCheckout.getState().reset();
+}
 
 /* ------------------------------------------------------------------ */
 /* Wishlist                                                            */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Guests keep their wishlist on the device; it is merged into the account when they sign in.
+ * For signed-in customers the list mirrors the `wishlists` table and changes are saved
+ * optimistically (rolled back if the server refuses).
+ */
 type WishlistState = {
   ids: number[];
   toggle: (id: number) => void;
+  setIds: (ids: number[]) => void;
 };
 
 export const useWishlist = create<WishlistState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       ids: [],
-      toggle: (id) => set((s) => ({ ids: s.ids.includes(id) ? s.ids.filter((i) => i !== id) : [...s.ids, id] })),
+      setIds: (ids) => set({ ids }),
+      toggle: (id) => {
+        const liked = !get().ids.includes(id);
+        set((s) => ({ ids: liked ? [id, ...s.ids] : s.ids.filter((i) => i !== id) }));
+        if (liked) toast.success("به علاقه‌مندی‌ها اضافه شد", { id: `wish-${id}`, duration: 1800 });
+        if (!useAuth.getState().user) return;
+        setWishlistAction(id, liked)
+          .then((res) => {
+            if (res.ok) return;
+            set((s) => ({ ids: liked ? s.ids.filter((i) => i !== id) : [id, ...s.ids] }));
+            if (res.errors?.auth) useAuth.getState().setUser(null);
+            toast.error(res.message);
+          })
+          .catch(() => {
+            set((s) => ({ ids: liked ? s.ids.filter((i) => i !== id) : [id, ...s.ids] }));
+            toast.error("ذخیره‌ی علاقه‌مندی ممکن نشد؛ اتصال اینترنت را بررسی کنید");
+          });
+      },
     }),
-    { name: "vihan-wishlist", skipHydration: true },
+    { name: "vihan-wishlist", skipHydration: true, partialize: (s) => ({ ids: s.ids }) },
   ),
 );
 

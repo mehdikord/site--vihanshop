@@ -1,7 +1,7 @@
 import Image from "next/image";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import { InstagramIcon } from "@/components/layout/logo";
-import { site } from "@/lib/site";
+import { getSiteInfo } from "@/lib/server/settings";
 
 const shots = [
   "/images/products/mug-02.webp",
@@ -12,7 +12,8 @@ const shots = [
   "/images/products/wood-02.webp",
 ];
 
-export function InstagramCta() {
+export async function InstagramCta() {
+  const site = await getSiteInfo();
   return (
     <section className="container-x py-20 md:py-28">
       <AnimatedContent distance={60} duration={1} threshold={0.15}>
@@ -37,7 +38,7 @@ export function InstagramCta() {
               <span className="grid size-10 place-items-center rounded-full bg-milk/20">
                 <InstagramIcon />
               </span>
-              <span dir="ltr">@vihanshopcom</span>
+              <span dir="ltr">{site.instagram.handle}</span>
             </a>
           </div>
 

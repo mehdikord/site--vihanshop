@@ -4,96 +4,87 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Bike, Check, Mailbox, MapPin, NotebookPen, PackageOpen, Rocket, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bike, Check, Mailbox, MapPin, MapPinPlus, NotebookPen, PackageOpen, Pencil, Rocket, Truck, User } from "lucide-react";
 import { toast } from "sonner";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { shippingCost, shippingMethods, useCart, useCartSummary, useCheckout, type CheckoutInfo } from "@/lib/store";
+import { AddressDialog } from "@/components/account/address-form";
+import { useCartSummary, useSite } from "@/components/site-provider";
+import type { AddressItem, GeoProvince } from "@/lib/account";
+import { checkoutInfoSchema, fieldErrors } from "@/lib/checkout";
+import { shippingCost, useCart, useCheckout, type CheckoutInfo } from "@/lib/store";
+import type { ShippingOption } from "@/lib/types";
 import { formatNumber, formatPrice, toEn, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CheckoutSteps } from "./steps";
 
-const provinces = [
-  "گلستان", "تهران", "البرز", "اصفهان", "فارس", "خراسان رضوی", "مازندران", "گیلان", "آذربایجان شرقی", "آذربایجان غربی",
-  "خوزستان", "کرمان", "یزد", "قم", "مرکزی", "همدان", "کرمانشاه", "کردستان", "لرستان", "زنجان", "قزوین", "سمنان",
-  "اردبیل", "بوشهر", "هرمزگان", "سیستان و بلوچستان", "خراسان شمالی", "خراسان جنوبی", "ایلام", "چهارمحال و بختیاری",
-  "کهگیلویه و بویراحمد",
-];
-
 const shippingIcons: Record<string, typeof Mailbox> = { post: Mailbox, tipax: Rocket, courier: Bike };
 
-type Errors = Partial<Record<keyof CheckoutInfo, string>>;
+type Draft = Omit<CheckoutInfo, "address">;
+type Errors = Partial<Record<keyof Draft, string>>;
 
-const empty: CheckoutInfo = {
-  firstName: "",
-  lastName: "",
-  phone: "",
-  province: "",
-  city: "",
-  address: "",
-  postalCode: "",
-  note: "",
-  shipping: "post",
-};
+const snapshot = (a: AddressItem): CheckoutInfo["address"] => ({ province: a.provinceName, city: a.cityName, address: a.address, postalCode: a.postalCode });
 
-function validate(v: CheckoutInfo): Errors {
-  const e: Errors = {};
-  if (v.firstName.trim().length < 2) e.firstName = "نام را وارد کنید";
-  if (v.lastName.trim().length < 2) e.lastName = "نام خانوادگی را وارد کنید";
-  if (!/^09\d{9}$/.test(v.phone)) e.phone = "شماره موبایل معتبر نیست (مثال: ۰۹۱۲۳۴۵۶۷۸۹)";
-  if (!v.province) e.province = "استان را انتخاب کنید";
-  if (v.city.trim().length < 2) e.city = "شهر را وارد کنید";
-  if (v.address.trim().length < 10) e.address = "نشانی کامل را وارد کنید";
-  if (!/^\d{10}$/.test(v.postalCode)) e.postalCode = "کد پستی باید ۱۰ رقم باشد";
-  return e;
-}
-
-export function CheckoutForm() {
+export function CheckoutForm({
+  shippingOptions,
+  addresses: savedAddresses,
+  geo,
+  recipient,
+}: {
+  shippingOptions: ShippingOption[];
+  addresses: AddressItem[];
+  geo: GeoProvince[];
+  recipient: { firstName: string; lastName: string; phone: string };
+}) {
   const router = useRouter();
+  const { freeShippingThreshold } = useSite();
   const { lines, count, subtotal, discount, total, hydrated } = useCartSummary();
-  const saved = useCheckout((s) => s.order);
-  const setOrder = useCheckout((s) => s.setOrder);
+  const saved = useCheckout((s) => s.info);
+  const setInfo = useCheckout((s) => s.setInfo);
   const openCart = useCart((s) => s.openCart);
 
-  const [draft, setDraft] = useState<CheckoutInfo | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
+  // addresses added on this page (until the server list catches up)
+  const [added, setAdded] = useState<AddressItem[]>([]);
+  const [dialog, setDialog] = useState<{ open: boolean; address: AddressItem | null }>({ open: false, address: null });
 
-  // until the user edits something, mirror the last saved order (if any)
-  const values = draft ?? saved?.info ?? empty;
-  const set = <K extends keyof CheckoutInfo>(key: K, value: CheckoutInfo[K]) => {
+  const addresses = [...savedAddresses.map((a) => added.find((x) => x.id === a.id) ?? a), ...added.filter((x) => !savedAddresses.some((a) => a.id === x.id))];
+  const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0];
+
+  // until the user edits something, mirror the last saved info (if any), else the account details
+  const base: Draft = draft ?? (saved ? { ...saved } : { ...recipient, addressId: defaultAddress?.id ?? 0, note: "", shipping: "" });
+  // fall back to the default address / first active method when the saved one is gone
+  const values: Draft = {
+    ...base,
+    addressId: addresses.some((a) => a.id === base.addressId) ? base.addressId : (defaultAddress?.id ?? 0),
+    shipping: shippingOptions.some((m) => m.id === base.shipping) ? base.shipping : (shippingOptions[0]?.id ?? ""),
+  };
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft({ ...values, [key]: value });
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }));
   };
+  const chosen = addresses.find((a) => a.id === values.addressId);
 
-  const shipping = shippingCost(values.shipping, total);
+  const method = shippingOptions.find((m) => m.id === values.shipping);
+  const shipping = shippingCost(method, total, freeShippingThreshold);
   const payable = total + shipping;
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const found = validate(values);
-    setErrors(found);
-    if (Object.keys(found).length) {
+    const parsed = checkoutInfoSchema.safeParse(values);
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error) as Errors);
       toast.error("لطفاً موارد مشخص‌شده را تکمیل کنید");
-      document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
+      window.setTimeout(() => document.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(), 0);
       return;
     }
+    if (!chosen) return;
     setSubmitting(true);
-    setOrder({
-      number: `VH-${String(Date.now()).slice(-7)}`,
-      createdAt: new Date().toISOString(),
-      info: values,
-    });
+    setInfo({ ...parsed.data, note: parsed.data.note ?? "", address: snapshot(chosen) });
     router.push("/checkout/invoice");
   };
 
-  if (!hydrated) {
-    return (
-      <div className="container-x py-16">
-        <div className="mx-auto h-14 max-w-2xl animate-pulse rounded-full bg-muted" />
-        <div className="mt-12 h-96 animate-pulse rounded-[2rem] bg-muted" />
-      </div>
-    );
-  }
+  if (!hydrated) return <CheckoutSkeleton />;
 
   if (count === 0) {
     return (
@@ -126,12 +117,12 @@ export function CheckoutForm() {
             <SectionTitle icon={User} n={1} title="مشخصات گیرنده" tone="bg-coral-soft text-coral" />
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               <Field label="نام" error={errors.firstName}>
-                <input className={input(errors.firstName)} aria-invalid={!!errors.firstName} value={values.firstName} onChange={(e) => set("firstName", e.target.value)} autoComplete="given-name" placeholder="مثلاً سارا" />
+                <input className={input(errors.firstName)} aria-invalid={!!errors.firstName} value={values.firstName} onChange={(e) => set("firstName", e.target.value)} autoComplete="given-name" maxLength={60} placeholder="مثلاً سارا" />
               </Field>
               <Field label="نام خانوادگی" error={errors.lastName}>
-                <input className={input(errors.lastName)} aria-invalid={!!errors.lastName} value={values.lastName} onChange={(e) => set("lastName", e.target.value)} autoComplete="family-name" placeholder="مثلاً محمدی" />
+                <input className={input(errors.lastName)} aria-invalid={!!errors.lastName} value={values.lastName} onChange={(e) => set("lastName", e.target.value)} autoComplete="family-name" maxLength={60} placeholder="مثلاً محمدی" />
               </Field>
-              <Field label="شماره موبایل" error={errors.phone} hint="برای هماهنگی ارسال و پیامک رهگیری">
+              <Field label="شماره موبایل گیرنده" error={errors.phone} hint="برای هماهنگی ارسال و پیامک رهگیری">
                 <input
                   className={cn(input(errors.phone), "text-start tracking-widest")}
                   dir="ltr"
@@ -150,61 +141,87 @@ export function CheckoutForm() {
           {/* address */}
           <fieldset className="rounded-[2rem] bg-milk p-6 shadow-[0_14px_44px_-30px_rgba(31,25,21,0.45)] md:p-8">
             <legend className="sr-only">نشانی تحویل</legend>
-            <SectionTitle icon={MapPin} n={2} title="نشانی تحویل" tone="bg-coral-soft text-coral" />
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <Field label="استان" error={errors.province}>
-                <Select value={values.province} onValueChange={(v) => set("province", v)}>
-                  <SelectTrigger aria-invalid={!!errors.province} className={cn(input(errors.province), "h-13! w-full justify-between")}>
-                    <SelectValue placeholder="انتخاب استان" />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-72 rounded-2xl">
-                    {provinces.map((p) => (
-                      <SelectItem key={p} value={p} className="rounded-xl py-2.5">
-                        {p}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="شهر" error={errors.city}>
-                <input className={input(errors.city)} aria-invalid={!!errors.city} value={values.city} onChange={(e) => set("city", e.target.value)} autoComplete="address-level2" placeholder="مثلاً گرگان" />
-              </Field>
-              <Field label="نشانی کامل پستی" error={errors.address} className="sm:col-span-2">
-                <textarea
-                  className={cn(input(errors.address), "h-auto resize-none py-3.5 leading-7")}
-                  aria-invalid={!!errors.address}
-                  rows={3}
-                  value={values.address}
-                  onChange={(e) => set("address", e.target.value)}
-                  autoComplete="street-address"
-                  placeholder="خیابان، کوچه، پلاک، واحد"
-                />
-              </Field>
-              <Field label="کد پستی" error={errors.postalCode}>
-                <input
-                  className={cn(input(errors.postalCode), "text-start tracking-widest")}
-                  dir="ltr"
-                  aria-invalid={!!errors.postalCode}
-                  inputMode="numeric"
-                  maxLength={10}
-                  value={toFa(values.postalCode)}
-                  onChange={(e) => set("postalCode", toEn(e.target.value).replace(/\D/g, "").slice(0, 10))}
-                  autoComplete="postal-code"
-                  placeholder="۱۰ رقم بدون خط تیره"
-                />
-              </Field>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <SectionTitle icon={MapPin} n={2} title="نشانی تحویل" tone="bg-coral-soft text-coral" />
+              {addresses.length > 0 && (
+                <button type="button" onClick={() => setDialog({ open: true, address: null })} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-cream px-4 text-xs font-extrabold text-ink transition hover:bg-ink hover:text-white">
+                  <MapPinPlus className="size-4" /> نشانی جدید
+                </button>
+              )}
             </div>
+            {errors.addressId && <p className="mt-4 text-xs font-semibold text-destructive">{errors.addressId}</p>}
+
+            {addresses.length ? (
+              <div className="mt-6 grid gap-3 md:grid-cols-2" role="radiogroup" aria-label="نشانی تحویل">
+                {addresses.map((a) => {
+                  const active = values.addressId === a.id;
+                  return (
+                    <div key={a.id} className={cn("relative rounded-[1.5rem] border-2 transition", active ? "border-coral bg-coral/5 shadow-lg shadow-coral/10" : "border-border hover:border-ink/30")}>
+                      <button type="button" role="radio" aria-checked={active} onClick={() => set("addressId", a.id)} className="flex w-full items-start gap-3 p-4 pe-12 text-start">
+                        <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 transition", active ? "border-coral bg-coral text-white" : "border-ink/15 text-transparent")}>
+                          <Check className="size-3.5" strokeWidth={3} />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-ink">
+                            {a.provinceName}، {a.cityName}
+                            {a.isDefault && <span className="rounded-full bg-ink/5 px-2 py-0.5 text-[0.65rem] font-bold text-ink/70">پیش‌فرض</span>}
+                          </span>
+                          <span className="mt-1 line-clamp-2 block text-xs leading-6 text-ink/70">{a.address}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">کد پستی {toFa(a.postalCode)}</span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDialog({ open: true, address: a })}
+                        aria-label="ویرایش نشانی"
+                        className="absolute end-3 top-3 grid size-8 place-items-center rounded-full text-ink/50 transition hover:bg-ink/5 hover:text-ink"
+                      >
+                        <Pencil className="size-4" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setDialog({ open: true, address: null })}
+                className={cn(
+                  "mt-6 flex w-full flex-col items-center gap-3 rounded-[1.5rem] border-2 border-dashed p-8 text-center transition hover:border-coral hover:bg-coral/[0.04]",
+                  errors.addressId ? "border-destructive/50" : "border-ink/15",
+                )}
+              >
+                <span className="grid size-12 place-items-center rounded-2xl bg-coral-soft text-coral">
+                  <MapPinPlus className="size-6" />
+                </span>
+                <span className="text-sm font-extrabold text-ink">افزودن نشانی تحویل</span>
+                <span className="text-xs text-muted-foreground">نشانی در حساب شما ذخیره می‌شود تا خریدهای بعدی سریع‌تر باشد.</span>
+              </button>
+            )}
           </fieldset>
+
+          <AddressDialog
+            geo={geo}
+            address={dialog.address}
+            open={dialog.open}
+            onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
+            forceDefault={!addresses.length}
+            onSaved={(a) => {
+              setAdded((list) => [...list.filter((x) => x.id !== a.id), a]);
+              set("addressId", a.id);
+            }}
+          />
 
           {/* shipping */}
           <fieldset className="rounded-[2rem] bg-milk p-6 shadow-[0_14px_44px_-30px_rgba(31,25,21,0.45)] md:p-8">
             <legend className="sr-only">روش ارسال</legend>
             <SectionTitle icon={Rocket} n={3} title="روش ارسال" tone="bg-coral-soft text-coral" />
+            {errors.shipping && <p className="mt-4 text-xs font-semibold text-destructive">{errors.shipping}</p>}
             <div className="mt-6 grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="روش ارسال">
-              {shippingMethods.map((m) => {
-                const Icon = shippingIcons[m.id];
+              {shippingOptions.map((m) => {
+                const Icon = shippingIcons[m.id] ?? Truck;
                 const active = values.shipping === m.id;
-                const cost = shippingCost(m.id, total);
+                const cost = shippingCost(m, total, freeShippingThreshold);
                 return (
                   <button
                     key={m.id}
@@ -241,6 +258,7 @@ export function CheckoutForm() {
               className={cn(input(), "mt-6 h-auto resize-none py-3.5 leading-7")}
               rows={3}
               value={values.note}
+              maxLength={500}
               onChange={(e) => set("note", e.target.value)}
               placeholder="اگر نکته‌ای برای بسته‌بندی هدیه یا زمان تحویل دارید، اینجا بنویسید."
             />
@@ -262,12 +280,12 @@ export function CheckoutForm() {
               {lines.map(({ product, qty, lineTotal }) => (
                 <li key={product.id} className="flex items-center gap-3">
                   <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-muted">
-                    <Image src={product.images[0]} alt="" fill sizes="56px" className="object-cover" />
+                    {product.image && <Image src={product.image} alt="" fill sizes="56px" className="object-cover" />}
                     <span className="absolute -end-0 -top-0 grid size-5 place-items-center rounded-bl-lg rounded-tr-2xl bg-ink text-[0.65rem] font-bold text-white">{toFa(qty)}</span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-1 text-sm font-bold text-ink">{product.name}</span>
-                    <span className="text-xs text-muted-foreground">{product.color.name}</span>
+                    <span className="text-xs text-muted-foreground">{product.categoryName}</span>
                   </span>
                   <span className="text-sm font-extrabold text-ink">{formatNumber(lineTotal)}</span>
                 </li>
@@ -358,5 +376,17 @@ function Field({
         <span className="text-xs text-muted-foreground">{hint}</span>
       ) : null}
     </label>
+  );
+}
+
+export function CheckoutSkeleton() {
+  return (
+    <div className="container-x py-16" aria-busy="true">
+      <div className="mx-auto h-14 max-w-2xl animate-pulse rounded-full bg-muted" />
+      <div className="mt-12 grid gap-6 lg:grid-cols-[1fr_24rem]">
+        <div className="h-96 animate-pulse rounded-[2rem] bg-muted" />
+        <div className="hidden h-80 animate-pulse rounded-[2rem] bg-muted lg:block" />
+      </div>
+    </div>
   );
 }
