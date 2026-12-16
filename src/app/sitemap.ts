@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 import { TAGS } from "@/lib/cache-tags";
-import { db } from "@/lib/server/db";
+import { db, dbOrEmpty } from "@/lib/server/db";
 import { env } from "@/lib/server/env";
 
 async function entries() {
@@ -10,8 +10,8 @@ async function entries() {
   cacheLife("hours");
   const now = new Date();
   const [products, posts] = await Promise.all([
-    db.product.findMany({ where: { status: "published", category: { isActive: true } }, orderBy: { id: "desc" }, take: 5000, select: { slug: true, updatedAt: true } }),
-    db.post.findMany({ where: { status: "published", publishedAt: { lte: now } }, orderBy: { publishedAt: "desc" }, take: 5000, select: { slug: true, updatedAt: true } }),
+    dbOrEmpty(() => db.product.findMany({ where: { status: "published", category: { isActive: true } }, orderBy: { id: "desc" }, take: 5000, select: { slug: true, updatedAt: true } }), []),
+    dbOrEmpty(() => db.post.findMany({ where: { status: "published", publishedAt: { lte: now } }, orderBy: { publishedAt: "desc" }, take: 5000, select: { slug: true, updatedAt: true } }), []),
   ]);
   return {
     products: products.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt.toISOString() })),
