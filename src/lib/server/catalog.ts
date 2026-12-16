@@ -75,7 +75,6 @@ const published = { status: "published", category: { isActive: true } } satisfie
 /* ------------------------------------------------------------------ */
 
 export async function getCategories(): Promise<CategoryItem[]> {
-  "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
 
@@ -128,7 +127,6 @@ export async function getCategories(): Promise<CategoryItem[]> {
 /* ------------------------------------------------------------------ */
 
 export async function getBestsellers(limit = 10): Promise<ProductSummary[]> {
-  "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
   const rows = await (async () => {
@@ -143,7 +141,6 @@ export async function getBestsellers(limit = 10): Promise<ProductSummary[]> {
 }
 
 export async function getNewArrivals(limit = 8): Promise<ProductSummary[]> {
-  "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
   const rows = await (async () => {
@@ -158,7 +155,6 @@ export async function getNewArrivals(limit = 8): Promise<ProductSummary[]> {
 }
 
 export async function getDeals(limit = 4): Promise<ProductSummary[]> {
-  "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("minutes");
   const now = new Date();
@@ -210,7 +206,6 @@ const orderBy: Record<CatalogSort, Prisma.ProductOrderByWithRelationInput[]> = {
 };
 
 export async function getCatalog(filters: CatalogFilters) {
-  "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
 
@@ -246,7 +241,6 @@ export async function getCatalog(filters: CatalogFilters) {
 export type CatalogFacets = Awaited<ReturnType<typeof getCatalogFacets>>;
 
 export async function getCatalogFacets() {
-  "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
 
@@ -287,7 +281,6 @@ export async function getProductSlugs(limit = 200): Promise<string[]> {
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
 
@@ -325,7 +318,6 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
 }
 
 export async function getSimilar(product: Pick<Product, "id" | "category" | "material">, limit = 10): Promise<ProductSummary[]> {
-  "use cache";
   cacheTag(TAGS.catalog);
   cacheLife("hours");
 
@@ -351,7 +343,6 @@ export async function getSimilar(product: Pick<Product, "id" | "category" | "mat
 export type ReviewSummary = { reviews: Review[]; distribution: { stars: number; count: number }[] };
 
 export async function getProductReviews(productId: number): Promise<ReviewSummary> {
-  "use cache";
   cacheTag(TAGS.reviews);
   cacheLife("hours");
 
@@ -401,7 +392,6 @@ export async function getCartProducts(ids: number[]): Promise<CartProduct[]> {
 /* ------------------------------------------------------------------ */
 
 export async function getTestimonials(): Promise<Testimonial[]> {
-  "use cache";
   cacheTag(TAGS.testimonials);
   cacheLife("days");
   const rows = await (async () => {
@@ -416,7 +406,6 @@ export async function getTestimonials(): Promise<Testimonial[]> {
 }
 
 export async function getShippingOptions(): Promise<ShippingOption[]> {
-  "use cache";
   cacheTag(TAGS.shipping);
   cacheLife("days");
   const rows = await (async () => {
