@@ -6,6 +6,7 @@ import { Pagination } from "@/components/admin/pagination";
 import { Badge, Card, EmptyState, LinkButton, PageHeader, Table, Td, Th, Thumb, Tr } from "@/components/admin/ui";
 import type { Prisma } from "@/generated/prisma/client";
 import { faRelative, formatNumber, toFa } from "@/lib/format";
+import { isSampleSku, nonSampleProduct, SAMPLE_SKU_PREFIX } from "@/lib/sample-product";
 import { productImageUrl } from "@/lib/media";
 import { requireAdmin } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
@@ -28,7 +29,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const page = pageOf(params);
   const status = oneOf(param(params, "status"), ["published", "draft"] as const);
   const stock = oneOf(param(params, "stock"), ["out", "low", "in"] as const);
-  const flag = oneOf(param(params, "flag"), ["deal", "new", "bestseller"] as const);
+  const flag = oneOf(param(params, "flag"), ["deal", "new", "bestseller", "sample"] as const);
   const sort = oneOf(param(params, "sort"), SORTS) ?? "newest";
   const category = idParam(param(params, "category"));
   const settings = await getSettings();
@@ -38,9 +39,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     ...(q && { OR: [{ name: { contains: q } }, { sku: { contains: q } }, { slug: { contains: q } }] }),
     ...(status && { status }),
     ...(category && { categoryId: category }),
+    ...(stock && { AND: [nonSampleProduct] }),
     ...(stock === "out" && { stock: 0 }),
     ...(stock === "low" && { stock: { gt: 0, lte: low } }),
     ...(stock === "in" && { stock: { gt: 0 } }),
+    ...(flag === "sample" && { sku: { startsWith: SAMPLE_SKU_PREFIX } }),
     ...(flag === "deal" && { isDeal: true }),
     ...(flag === "new" && { isNew: true }),
     ...(flag === "bestseller" && { isBestseller: true }),
@@ -123,6 +126,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             label="برچسب"
             allLabel="همه برچسب‌ها"
             options={[
+              { value: "sample", label: "نمونه" },
               { value: "deal", label: "شگفت‌انگیز" },
               { value: "new", label: "جدید" },
               { value: "bestseller", label: "پرفروش" },
@@ -179,6 +183,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                           {p.name}
                         </Link>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                          {isSampleSku(p.sku) && <Badge tone="warning">نمونه</Badge>}
                           {p.sku && <span dir="ltr">{p.sku}</span>}
                           {p.isDeal && <Badge tone="brand">شگفت‌انگیز</Badge>}
                           {p.isNew && <Badge tone="info">جدید</Badge>}
@@ -197,7 +202,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                     )}
                   </Td>
                   <Td className="text-center">
-                    {p.stock === 0 ? <Badge tone="danger">ناموجود</Badge> : p.stock <= low ? <Badge tone="warning">{toFa(p.stock)}</Badge> : <span className="font-bold">{toFa(p.stock)}</span>}
+                    {isSampleSku(p.sku) ? "—" : p.stock === 0 ? <Badge tone="danger">ناموجود</Badge> : p.stock <= low ? <Badge tone="warning">{toFa(p.stock)}</Badge> : <span className="font-bold">{toFa(p.stock)}</span>}
                   </Td>
                   <Td className="text-center text-muted-foreground">{toFa(p.soldCount)}</Td>
                   <Td>

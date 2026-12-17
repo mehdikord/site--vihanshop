@@ -5,6 +5,7 @@ import Image from "next/image";
 import useEmblaCarousel from "embla-carousel-react";
 import { ArrowLeft, ArrowRight, Expand } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { SampleBadge } from "./sample-badge";
 import { DiscountBadge } from "./price";
 import { toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -14,11 +15,13 @@ export function Gallery({
   name,
   discount,
   isNew,
+  isSample,
 }: {
   images: string[];
   name: string;
   discount: number;
   isNew: boolean;
+  isSample: boolean;
 }) {
   const [mainRef, mainApi] = useEmblaCarousel({ direction: "rtl", loop: true });
   const [selected, setSelected] = useState(0);
@@ -40,7 +43,7 @@ export function Gallery({
   return (
     <div className="flex flex-col-reverse gap-3 md:flex-row md:gap-4">
       {/* thumbnails */}
-      <div className="no-scrollbar flex gap-2.5 overflow-x-auto md:w-20 md:flex-col md:overflow-visible lg:w-24">
+      {images.length > 1 && <div className="no-scrollbar flex gap-2.5 overflow-x-auto md:w-20 md:flex-col md:overflow-visible lg:w-24">
         {images.map((src, i) => (
           <button
             key={src}
@@ -56,7 +59,7 @@ export function Gallery({
             <Image src={src} alt="" fill sizes="96px" className="object-contain" />
           </button>
         ))}
-      </div>
+      </div>}
 
       {/* main slider */}
       <div className="group relative min-w-0 flex-1">
@@ -87,6 +90,7 @@ export function Gallery({
         </div>
 
         <span className="pointer-events-none absolute start-4 top-4 flex flex-col items-start gap-2">
+          {isSample && <SampleBadge />}
           <DiscountBadge discount={discount} className="px-3.5 py-1.5 text-sm" />
           {isNew && <span className="rounded-full bg-ink px-3.5 py-1.5 text-sm font-extrabold text-cream">جدید</span>}
         </span>
@@ -100,7 +104,7 @@ export function Gallery({
           <Expand className="size-5" />
         </button>
 
-        <div className="absolute inset-x-4 bottom-4 flex items-center justify-between">
+        {images.length > 1 && <div className="absolute inset-x-4 bottom-4 flex items-center justify-between">
           <span dir="ltr" className="rounded-full bg-ink/75 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur">
             {toFa(selected + 1)} / {toFa(images.length)}
           </span>
@@ -122,7 +126,7 @@ export function Gallery({
               <ArrowLeft className="size-5" />
             </button>
           </div>
-        </div>
+        </div>}
       </div>
 
       <Dialog open={zoomOpen} onOpenChange={setZoomOpen}>
@@ -131,6 +135,7 @@ export function Gallery({
           <DialogDescription className="sr-only">نمای بزرگ تصویر محصول</DialogDescription>
           <div className="relative aspect-square max-h-[86svh] w-full">
             <Image src={images[selected]} alt={name} fill sizes="90vw" className="object-contain" />
+            {isSample && <span className="absolute bottom-5 start-5"><SampleBadge /></span>}
           </div>
         </DialogContent>
       </Dialog>

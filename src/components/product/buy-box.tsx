@@ -21,7 +21,7 @@ export function BuyBox({ product }: { product: Product }) {
   const wished = useWishlist((s) => s.ids.includes(product.id));
   const toggleWish = useWishlist((s) => s.toggle);
   const site = useSite();
-  const soldOut = product.stock <= 0;
+  const soldOut = product.isSample || product.stock <= 0;
   const lowStock = !soldOut && product.stock <= site.lowStockThreshold;
   const max = Math.min(product.stock, site.maxQtyPerItem, MAX_QTY_PER_ITEM);
 
@@ -75,7 +75,7 @@ export function BuyBox({ product }: { product: Product }) {
 
       <h1 className="mt-4 text-[clamp(1.7rem,3.6vw,2.75rem)] font-black leading-[1.35] tracking-tight text-ink">{product.name}</h1>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+      {!product.isSample && <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <a href="#reviews" className="flex items-center gap-2 font-bold text-ink hover:text-coral">
           <Stars value={product.rating} />
           {toFa(product.rating.toFixed(1))}
@@ -85,7 +85,7 @@ export function BuyBox({ product }: { product: Product }) {
         <span className="text-muted-foreground">
           <b className="text-ink">{formatNumber(product.sold)}</b> فروش موفق
         </span>
-      </div>
+      </div>}
 
       <p className="mt-5 text-[0.95rem] leading-8 text-ink/75">{product.short}</p>
 
@@ -116,52 +116,62 @@ export function BuyBox({ product }: { product: Product }) {
           </Link>
         )}
 
-        <div className="relative mt-5 flex flex-wrap items-center gap-4 border-t border-dashed border-border pt-5 text-sm">
-          {product.color && (
-          <span className="flex items-center gap-2 text-muted-foreground">
-            رنگ:
-            <span className="size-6 rounded-full border border-black/10 shadow-inner ring-2 ring-coral ring-offset-2" style={{ background: product.color.hex }} />
-            <b className="text-ink">{product.color.name}</b>
-          </span>
-          )}
-          {product.color && product.material && <span className="h-4 w-px bg-border" />}
-          {product.material && (
-            <span className="text-muted-foreground">
-              جنس: <b className="text-ink">{product.material}</b>
-            </span>
-          )}
-          {!product.color && !product.material && product.brand && (
-            <span className="text-muted-foreground">
-              برند: <b className="text-ink">{product.brand.name}</b>
-            </span>
-          )}
-        </div>
+        {product.isSample ? (
+          <div className="mt-5 rounded-2xl bg-coral-soft/60 p-4 text-sm leading-7 text-coral-dark">
+            <strong>این محصول نمونه است و امکان خرید ندارد.</strong>
+            <p>تصویر و قیمت فقط برای نمایش ویترین فروشگاه هستند.</p>
+            <a href="/images/samples/credits.txt" target="_blank" rel="noopener noreferrer" className="text-xs underline underline-offset-4">منابع عکس‌های نمونه</a>
+          </div>
+        ) : (
+          <>
+            <div className="relative mt-5 flex flex-wrap items-center gap-4 border-t border-dashed border-border pt-5 text-sm">
+              {product.color && (
+              <span className="flex items-center gap-2 text-muted-foreground">
+                رنگ:
+                <span className="size-6 rounded-full border border-black/10 shadow-inner ring-2 ring-coral ring-offset-2" style={{ background: product.color.hex }} />
+                <b className="text-ink">{product.color.name}</b>
+              </span>
+              )}
+              {product.color && product.material && <span className="h-4 w-px bg-border" />}
+              {product.material && (
+                <span className="text-muted-foreground">
+                  جنس: <b className="text-ink">{product.material}</b>
+                </span>
+              )}
+              {!product.color && !product.material && product.brand && (
+                <span className="text-muted-foreground">
+                  برند: <b className="text-ink">{product.brand.name}</b>
+                </span>
+              )}
+            </div>
 
-        <p
-          className={cn(
-            "relative mt-4 flex items-center gap-2 text-sm font-bold",
-            soldOut ? "text-muted-foreground" : lowStock ? "text-coral" : "text-ink",
-          )}
-        >
-          <span className={cn("relative flex size-2.5", soldOut && "hidden")}>
-            <span className={cn("absolute inline-flex size-full animate-ping rounded-full opacity-60", lowStock ? "bg-coral" : "bg-ink")} />
-            <span className={cn("relative inline-flex size-2.5 rounded-full", lowStock ? "bg-coral" : "bg-ink")} />
-          </span>
-          {soldOut ? "در حال حاضر ناموجود است" : lowStock ? `فقط ${toFa(product.stock)} عدد در انبار باقی مانده` : "موجود در انبار ویهان · آماده ارسال"}
-        </p>
+            <p
+              className={cn(
+                "relative mt-4 flex items-center gap-2 text-sm font-bold",
+                soldOut ? "text-muted-foreground" : lowStock ? "text-coral" : "text-ink",
+              )}
+            >
+              <span className={cn("relative flex size-2.5", soldOut && "hidden")}>
+                <span className={cn("absolute inline-flex size-full animate-ping rounded-full opacity-60", lowStock ? "bg-coral" : "bg-ink")} />
+                <span className={cn("relative inline-flex size-2.5 rounded-full", lowStock ? "bg-coral" : "bg-ink")} />
+              </span>
+              {soldOut ? "در حال حاضر ناموجود است" : lowStock ? `فقط ${toFa(product.stock)} عدد در انبار باقی مانده` : "موجود در انبار ویهان · آماده ارسال"}
+            </p>
 
-        <div className="relative mt-5 flex items-stretch gap-3">
-          {!soldOut && <QuantityStepper value={qty} max={max} onChange={setQty} className="h-14 px-1.5" />}
-          <button
-            type="button"
-            onClick={handleAdd}
-            disabled={soldOut}
-            className="group flex h-14 flex-1 items-center justify-center gap-2.5 rounded-full bg-coral text-base font-extrabold text-white shadow-xl shadow-coral/30 transition hover:bg-ink hover:shadow-ink/20 active:scale-[0.98] disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
-          >
-            <ShoppingBag className="size-5 transition-transform group-hover:-rotate-12" />
-            {soldOut ? "ناموجود" : "افزودن به سبد خرید"}
-          </button>
-        </div>
+            <div className="relative mt-5 flex items-stretch gap-3">
+              {!soldOut && <QuantityStepper value={qty} max={max} onChange={setQty} className="h-14 px-1.5" />}
+              <button
+                type="button"
+                onClick={handleAdd}
+                disabled={soldOut}
+                className="group flex h-14 flex-1 items-center justify-center gap-2.5 rounded-full bg-coral text-base font-extrabold text-white shadow-xl shadow-coral/30 transition hover:bg-ink hover:shadow-ink/20 active:scale-[0.98] disabled:bg-muted disabled:text-muted-foreground disabled:shadow-none"
+              >
+                <ShoppingBag className="size-5 transition-transform group-hover:-rotate-12" />
+                {soldOut ? "ناموجود" : "افزودن به سبد خرید"}
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {/* highlights */}
@@ -177,7 +187,7 @@ export function BuyBox({ product }: { product: Product }) {
       </ul>
 
       {/* trust row */}
-      <div className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      {!product.isSample && <div className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
           { icon: Truck, label: "ارسال سریع", tone: "bg-sand" },
           { icon: BadgeCheck, label: "ضمانت اصالت", tone: "bg-sand" },
@@ -189,7 +199,7 @@ export function BuyBox({ product }: { product: Product }) {
             {t.label}
           </div>
         ))}
-      </div>
+      </div>}
 
       {/* mobile sticky bar */}
       {!soldOut && (

@@ -15,6 +15,8 @@
     "db:migrate:status": "prisma migrate status",
     "db:seed": "prisma db seed",
     "db:seed:geo": "tsx prisma/seed.ts geo",
+    "db:samples": "tsx prisma/seeders/sample-products.ts",
+    "db:samples:hide": "tsx prisma/seeders/sample-products.ts hide",
     "db:studio": "prisma studio"
   },
   "dependencies": {

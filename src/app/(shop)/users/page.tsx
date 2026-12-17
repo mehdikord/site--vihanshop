@@ -179,6 +179,7 @@ function Thumb({ product, className }: { product: ProductSummary; className?: st
   return (
     <span className={cn("relative block shrink-0 overflow-hidden rounded-xl bg-sand", className)}>
       {product.images[0] && <Image src={product.images[0]} alt={product.name} fill sizes="96px" className="object-cover" />}
+      {product.isSample && <span className="absolute inset-x-0 bottom-0 bg-ink/90 text-center text-[0.65rem] font-bold text-white">نمونه</span>}
     </span>
   );
 }

@@ -6,6 +6,7 @@ import { finalPrice } from "@/lib/format";
 import { adminAction, fail, invalidate, ok, validate } from "@/lib/server/action";
 import { db } from "@/lib/server/db";
 import { sanitizeRichText } from "@/lib/server/html";
+import { isSampleSku } from "@/lib/sample-product";
 import { slugify } from "@/lib/slug";
 import { zBool, zInt, zOptionalId, zOptionalText, zRequired, zSlug } from "@/lib/validation";
 
@@ -63,6 +64,13 @@ export async function saveProductAction(input: ProductInput) {
     if ("error" in v) return v.error;
     const d = v.data;
 
+    const original = d.id ? await db.product.findUnique({ where: { id: BigInt(d.id) }, select: { sku: true } }) : null;
+    if (original?.sku && isSampleSku(original.sku)) {
+      d.sku = original.sku;
+      d.stock = 0;
+    } else if (isSampleSku(d.sku)) {
+      return fail("این پیشوند برای محصولات نمونه رزرو شده است", { sku: "کد دیگری وارد کنید" });
+    }
     const finalSlug = d.slug || slugify(d.name);
     if (!finalSlug) return fail("نامک معتبر نیست", { slug: "نامک را وارد کنید" });
 
@@ -142,6 +150,7 @@ export async function duplicateProductAction(id: number) {
   const result = await adminAction<{ id: number }>(async () => {
     const p = await db.product.findUnique({ where: { id: BigInt(id) }, include: { images: { orderBy: { sortOrder: "asc" } } } });
     if (!p) return fail("محصول پیدا نشد");
+    if (isSampleSku(p.sku)) return fail("برای کالای واقعی از گزینه محصول جدید استفاده کنید");
     let slug = `${p.slug}-copy`;
     for (let i = 2; await db.product.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${p.slug}-copy-${i}`;
     const copy = await db.product.create({

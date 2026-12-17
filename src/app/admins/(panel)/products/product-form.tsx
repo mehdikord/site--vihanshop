@@ -11,6 +11,7 @@ import { RichEditor } from "@/components/admin/rich-editor";
 import { Badge, Button, Card, CardHeader, Field, Input, NativeSelect, PageHeader, Textarea } from "@/components/admin/ui";
 import type { MediaRef } from "@/lib/admin-types";
 import { finalPrice, formatNumber, fromTehranInput, toEn, toFa } from "@/lib/format";
+import { isSampleSku } from "@/lib/sample-product";
 import { cn } from "@/lib/utils";
 import { deleteProductAction, saveProductAction } from "./actions";
 
@@ -58,6 +59,7 @@ const digitsOnly = (v: string) => toEn(v).replace(/[^\d]/g, "");
 export function ProductForm({ initial, options }: { initial: ProductFormData; options: ProductFormOptions }) {
   const router = useRouter();
   const [form, setForm] = React.useState(initial);
+  const sample = isSampleSku(initial.sku);
   const [slugTouched, setSlugTouched] = React.useState(!!initial.id);
   const [dirty, setDirty] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
@@ -235,7 +237,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                 <Input
                   inputMode="numeric"
                   dir="ltr"
-                  value={String(form.stock)}
+                  value={String(form.stock)} disabled={sample}
                   onChange={(e) => set("stock", Math.min(1_000_000, Number(digitsOnly(e.target.value)) || 0))}
                   aria-invalid={!!errors.stock}
                 />
@@ -250,7 +252,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                 )}
               </div>
               <Field label="کد کالا (SKU)" hint="خالی بگذارید تا خودکار ساخته شود" error={errors.sku} className="sm:col-span-2">
-                <Input dir="ltr" value={form.sku} onChange={(e) => set("sku", e.target.value.toUpperCase())} maxLength={64} placeholder="VH-0001" />
+                <Input dir="ltr" value={form.sku} readOnly={sample} onChange={(e) => set("sku", e.target.value.toUpperCase())} maxLength={64} placeholder="VH-0001" />
               </Field>
             </div>
           </Card>
@@ -293,7 +295,8 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
           <Card>
             <CardHeader title="انتشار" />
             <div className="space-y-4 p-5">
-              {form.status === "draft" && (!form.images.length || final <= 0 || !form.stock) && (
+              {sample && <p className="rounded-xl bg-coral-soft p-3 text-xs leading-6 text-coral-dark">محصول نمونه است و قابل خرید نیست. برای مخفی کردن آن وضعیت را به پیش‌نویس تغییر دهید.</p>}
+              {!sample && form.status === "draft" && (!form.images.length || final <= 0 || !form.stock) && (
                 <p className="rounded-xl bg-coral-soft p-3 text-xs leading-6 text-coral-dark">
                   برای آماده‌سازی فروش: {[!form.images.length && "تصویر اصلی", final <= 0 && "قیمت نهایی", !form.stock && "موجودی"].filter(Boolean).join("، ")} را تکمیل کنید.
                   {!form.stock && " محصول بدون موجودی قابل خرید نیست."}

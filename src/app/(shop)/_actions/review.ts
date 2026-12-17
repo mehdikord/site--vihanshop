@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
+import { nonSampleProduct } from "@/lib/sample-product";
 import { db } from "@/lib/server/db";
 import { hasBought } from "@/lib/server/account";
 import { rateLimit, requestMeta } from "@/lib/server/security";
@@ -41,7 +42,7 @@ export async function submitReviewAction(input: ReviewInput): Promise<ActionResu
   }
 
   const product = await db.product.findFirst({
-    where: { id: BigInt(parsed.data.productId), status: "published" },
+    where: { ...nonSampleProduct, id: BigInt(parsed.data.productId), status: "published" },
     select: { id: true },
   });
   if (!product) return { ok: false, message: "محصول پیدا نشد" };

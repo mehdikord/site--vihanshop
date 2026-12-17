@@ -91,8 +91,9 @@ export async function browseMedia({ folderId, q = "", type = "", page = 1, sort 
   const currentId = folder ? BigInt(folder.id) : null;
   const search = q.trim().slice(0, 100);
 
-  // a search looks through every folder; otherwise list the current folder only
+  // Bundled sample images are not S3 objects; keep them out of the media manager.
   const where: Prisma.MediaWhereInput = {
+    NOT: { path: { startsWith: "images/" } },
     ...(search ? { OR: [{ fileName: { contains: search } }, { originalName: { contains: search } }, { title: { contains: search } }, { alt: { contains: search } }] } : { folderId: currentId }),
     ...(type && { type }),
   };
@@ -301,6 +302,7 @@ async function rewriteContentReferences(oldPath: string, newPath: string) {
 }
 
 async function relocate(media: { id: bigint; path: string; extension: string; folderId: bigint | null }, folder: { id: bigint; path: string } | null, desiredName: string) {
+  if (media.path.startsWith("images/")) throw new MediaError("تصویر نمونه قابل جابه‌جایی نیست");
   const fileName = await uniqueFileName(folder?.path ?? null, desiredName, media.extension, media.id);
   const path = folder ? `${folder.path}/${fileName}` : fileName;
   if (path === media.path) return { path, changed: false };
@@ -371,6 +373,7 @@ export async function mediaUsage(id: number) {
 
 export async function deleteMedia(ids: number[], force = false) {
   const items = await db.media.findMany({ where: { id: { in: ids.map(BigInt) } }, select: { id: true, path: true, fileName: true } });
+  if (items.some((item) => item.path.startsWith("images/"))) throw new MediaError("تصویر نمونه قابل حذف نیست");
   if (!force) {
     for (const m of items) {
       const uses = await mediaUsage(Number(m.id));

@@ -24,6 +24,7 @@ export type ProductSummary = {
   stock: number;
   isNew: boolean;
   isBestseller: boolean;
+  isSample: boolean;
   isDeal: boolean;
   dealEndsAt: string | null;
   createdAt: string;

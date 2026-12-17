@@ -8,6 +8,7 @@ import { useCart, useWishlist } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { toFa } from "@/lib/format";
 import { DiscountBadge, Price, Rating } from "./price";
+import { SampleBadge } from "./sample-badge";
 
 export function ProductCard({
   product,
@@ -25,10 +26,10 @@ export function ProductCard({
   const openCart = useCart((s) => s.openCart);
   const wished = useWishlist((s) => s.ids.includes(product.id));
   const toggleWish = useWishlist((s) => s.toggle);
-  const soldOut = product.stock === 0;
+  const soldOut = !product.isSample && product.stock === 0;
 
   const handleAdd = () => {
-    if (soldOut) return;
+    if (soldOut || product.isSample) return;
     add(toCartProduct(product));
     openCart();
   };
@@ -39,7 +40,7 @@ export function ProductCard({
         <Link
           href={`/products/${product.slug}`}
           className="relative block aspect-square overflow-hidden rounded-2xl bg-muted"
-          aria-label={product.name}
+          aria-label={product.isSample ? `${product.name} (نمونه)` : product.name}
         >
           {product.images[0] && <Image
             src={product.images[0]}
@@ -48,7 +49,8 @@ export function ProductCard({
             priority={priority}
             sizes="(min-width: 1280px) 310px, (min-width: 768px) 33vw, 50vw"
             className={cn(
-              "object-contain transition duration-700 ease-out group-hover/card:scale-[1.06]",
+              "transition duration-700 ease-out group-hover/card:scale-[1.06]",
+              product.isSample ? "object-cover" : "object-contain",
               soldOut && "opacity-60 grayscale",
             )}
           />}
@@ -63,8 +65,9 @@ export function ProductCard({
           <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover/card:opacity-100" />
 
           <span className="absolute start-3 top-3 flex flex-col items-start gap-1.5">
+            {product.isSample && <SampleBadge />}
             <DiscountBadge discount={product.discount} />
-            {product.isNew && (
+            {product.isNew && !product.isSample && (
               <span className="rounded-full bg-ink px-2.5 py-1 text-xs font-extrabold text-cream">جدید</span>
             )}
           </span>
@@ -95,7 +98,7 @@ export function ProductCard({
           <Heart className={cn("size-[1.1rem]", wished && "fill-current")} />
         </button>
 
-        {!soldOut && (
+        {!soldOut && !product.isSample && (
           <>
             {/* desktop: slide-up bar */}
             <button
@@ -125,7 +128,7 @@ export function ProductCard({
       <div className="mt-3.5 flex flex-1 flex-col gap-1.5 px-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[0.72rem] font-medium text-muted-foreground">{product.categoryName}</span>
-          <Rating value={product.rating} />
+          {!product.isSample && <Rating value={product.rating} />}
         </div>
         <h3 className="line-clamp-1 text-[0.95rem] font-bold text-ink transition-colors group-hover/card:text-coral">
           <Link href={`/products/${product.slug}`}>{product.name}</Link>

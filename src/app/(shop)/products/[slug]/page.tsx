@@ -35,11 +35,12 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
   const { slug } = await params;
   const product = await getProductBySlug(decode(slug));
   if (!product) return { title: "محصول پیدا نشد" };
-  const title = product.metaTitle || product.name;
+  const title = product.isSample ? `${product.name} (نمونه)` : product.metaTitle || product.name;
   const description = product.metaDescription || product.short;
   return {
     title,
     description,
+    robots: product.isSample ? { index: false, follow: false } : undefined,
     alternates: { canonical: `/products/${product.slug}` },
     openGraph: { title, description, images: product.images[0] ? [product.images[0]] : undefined },
   };
@@ -78,7 +79,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      {!product.isSample && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />}
       <div className="relative overflow-hidden">
         <span className="pointer-events-none absolute -end-32 top-0 -z-10 size-[28rem] rounded-full bg-sand/60 blur-3xl" />
         <span className="pointer-events-none absolute -start-40 top-72 -z-10 size-[26rem] rounded-full bg-coral-soft/60 blur-3xl" />
@@ -102,7 +103,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
           <div className="mt-6 grid gap-8 lg:grid-cols-[1.08fr_1fr] lg:gap-14">
             <div className="lg:sticky lg:top-24 lg:self-start">
-              <Gallery images={product.images} name={product.name} discount={product.discount} isNew={product.isNew} />
+              <Gallery images={product.images} name={product.name} discount={product.discount} isNew={product.isNew} isSample={product.isSample} />
             </div>
             <BuyBox product={product} />
           </div>
@@ -119,14 +120,14 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             <TabsTrigger value="specs" className={tabTrigger}>
               <ListChecks className="size-4" /> مشخصات
             </TabsTrigger>
-            <TabsTrigger value="reviews" className={tabTrigger}>
+            {!product.isSample && <TabsTrigger value="reviews" className={tabTrigger}>
               <MessagesSquare className="size-4" /> نظرات کاربران
               <span className="rounded-full bg-coral px-2 py-0.5 text-[0.65rem] text-white">{toFa(product.reviewCount)}</span>
-            </TabsTrigger>
+            </TabsTrigger>}
           </TabsList>
 
           <TabsContent value="description" className="mt-8">
-            <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+            <div className={product.isSample ? "" : "grid gap-8 lg:grid-cols-[1.4fr_1fr]"}>
               <div className="rounded-[2rem] border border-border bg-milk p-6 md:p-9">
                 <h2 className="text-xl font-black text-ink md:text-2xl">درباره‌ی {product.name}</h2>
                 {product.description ? (
@@ -136,7 +137,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                   <p className="mt-4 text-[0.95rem] leading-9 text-ink/75">{product.short || "توضیحاتی برای این محصول ثبت نشده است."}</p>
                 )}
               </div>
-              <div className="rounded-[2rem] bg-sand p-6 md:p-9">
+              {!product.isSample && <div className="rounded-[2rem] bg-sand p-6 md:p-9">
                 <h3 className="text-lg font-black text-ink">نکات نگهداری</h3>
                 <ul className="mt-4 space-y-3 text-sm leading-7 text-ink/85">
                   <li>• پیش از اولین استفاده با آب ولرم و شوینده‌ی ملایم بشویید.</li>
@@ -144,7 +145,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
                   <li>• برای تمیزکاری از اسکاچ نرم استفاده کنید تا سطح محصول سالم بماند.</li>
                   <li>• بسته‌بندی محصول را تا اطمینان از سلامت کالا نگه دارید.</li>
                 </ul>
-              </div>
+              </div>}
             </div>
           </TabsContent>
 
@@ -168,9 +169,9 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
             </div>
           </TabsContent>
 
-          <TabsContent value="reviews" className="mt-8">
+          {!product.isSample && <TabsContent value="reviews" className="mt-8">
             <Reviews productId={product.id} summary={reviews} rating={product.rating} reviewCount={product.reviewCount} />
-          </TabsContent>
+          </TabsContent>}
         </Tabs>
       </section>
 

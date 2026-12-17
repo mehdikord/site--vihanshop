@@ -5,6 +5,7 @@ import { Badge, Card, CardHeader, LinkButton, Thumb } from "@/components/admin/u
 import { requireAdmin } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { getSettings } from "@/lib/server/settings";
+import { nonSampleProduct } from "@/lib/sample-product";
 import { mediaUrl } from "@/lib/media";
 import { faRelative, formatNumber, toFa } from "@/lib/format";
 import { orderStatusMeta } from "@/lib/order-meta";
@@ -31,13 +32,13 @@ export default async function DashboardPage() {
   const [todaySales, pendingOrders, published, outOfStock, pendingReviews, unread, recentOrders, lowStock, recentMessages, chartOrders] = await Promise.all([
     db.order.aggregate({ _sum: { total: true }, _count: true, where: { createdAt: { gte: today }, status: { not: "cancelled" } } }),
     db.order.count({ where: { status: "pending" } }),
-    db.product.count({ where: { status: "published" } }),
-    db.product.count({ where: { status: "published", stock: 0 } }),
+    db.product.count({ where: { ...nonSampleProduct, status: "published" } }),
+    db.product.count({ where: { ...nonSampleProduct, status: "published", stock: 0 } }),
     db.productReview.count({ where: { status: "pending" } }),
     db.contactMessage.count({ where: { isRead: false } }),
     db.order.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: { id: true, number: true, firstName: true, lastName: true, total: true, status: true, createdAt: true } }),
     db.product.findMany({
-      where: { status: "published", stock: { lte: settings.shop.lowStockThreshold } },
+      where: { ...nonSampleProduct, status: "published", stock: { lte: settings.shop.lowStockThreshold } },
       orderBy: { stock: "asc" },
       take: 6,
       select: { id: true, name: true, stock: true, images: { orderBy: { sortOrder: "asc" }, take: 1, select: { media: { select: { path: true } } } } },

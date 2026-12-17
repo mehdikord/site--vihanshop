@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { TAGS } from "@/lib/cache-tags";
 import { faDate } from "@/lib/format";
+import { isSampleSku, nonSampleProduct, SAMPLE_SKU_PREFIX } from "@/lib/sample-product";
 import { mediaUrl, productImageUrl } from "@/lib/media";
 import type { CategoryItem, CartProduct, Product, ProductSummary, Review, ShippingOption, Testimonial } from "@/lib/types";
 import { db, dbOrEmpty } from "./db";
@@ -14,6 +15,7 @@ import { sanitizeRichText } from "./html";
 
 const summarySelect = {
   id: true,
+  sku: true,
   slug: true,
   name: true,
   price: true,
@@ -42,8 +44,10 @@ const dealActive = (row: { isDeal: boolean; dealEndsAt: Date | null }, now = Dat
 
 function toSummary(row: SummaryRow): ProductSummary {
   const deal = dealActive(row);
+  const isSample = isSampleSku(row.sku);
   return {
     id: Number(row.id),
+    isSample,
     slug: row.slug,
     name: row.name,
     category: row.category.slug,
@@ -59,7 +63,7 @@ function toSummary(row: SummaryRow): ProductSummary {
     rating: Number(row.ratingAvg),
     reviewCount: row.reviewsCount,
     sold: row.soldCount,
-    stock: row.stock,
+    stock: isSample ? 0 : row.stock,
     isNew: row.isNew,
     isBestseller: row.isBestseller,
     isDeal: deal,
@@ -132,7 +136,7 @@ export async function getBestsellers(limit = 10): Promise<ProductSummary[]> {
   cacheLife("hours");
   const rows = await (async () => {
     try {
-      return await db.product.findMany({ where: { ...published, isBestseller: true }, orderBy: { soldCount: "desc" }, take: limit, select: summarySelect });
+      return await db.product.findMany({ where: { ...published, isBestseller: true }, orderBy: [{ soldCount: "desc" }, { id: "desc" }], take: limit, select: summarySelect });
     } catch {
       // DB unavailable at build time — return empty list.
       return [];
@@ -147,12 +151,29 @@ export async function getNewArrivals(limit = 8): Promise<ProductSummary[]> {
   cacheLife("hours");
   const rows = await (async () => {
     try {
-      return await db.product.findMany({ where: { ...published, isNew: true }, orderBy: { createdAt: "desc" }, take: limit, select: summarySelect });
+      return await db.product.findMany({ where: { ...published, isNew: true }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: limit, select: summarySelect });
     } catch {
       // DB unavailable at build time — return empty list.
       return [];
     }
   })();
+  return rows.map(toSummary);
+}
+
+export async function getShelfProducts(slugs: string[], excludeIds: number[]): Promise<ProductSummary[]> {
+  "use cache";
+  cacheTag(TAGS.catalog);
+  cacheLife("hours");
+  const rows = await dbOrEmpty(() => db.product.findMany({
+    where: {
+      ...published,
+      category: { isActive: true, slug: { in: slugs } },
+      id: { notIn: excludeIds.map(BigInt) },
+    },
+    orderBy: [{ stock: "desc" }, { createdAt: "desc" }, { id: "desc" }],
+    take: 4,
+    select: summarySelect,
+  }), []);
   return rows.map(toSummary);
 }
 
@@ -164,7 +185,13 @@ export async function getDeals(limit = 4): Promise<ProductSummary[]> {
   const rows = await (async () => {
     try {
       return await db.product.findMany({
-        where: { ...published, isDeal: true, discountPercent: { gt: 0 }, stock: { gt: 0 }, OR: [{ dealEndsAt: null }, { dealEndsAt: { gt: now } }] },
+        where: {
+          ...published, isDeal: true, discountPercent: { gt: 0 },
+          AND: [
+            { OR: [{ stock: { gt: 0 } }, { sku: { startsWith: SAMPLE_SKU_PREFIX } }] },
+            { OR: [{ dealEndsAt: null }, { dealEndsAt: { gt: now } }] },
+          ],
+        },
         orderBy: { discountPercent: "desc" },
         take: limit,
         select: summarySelect,
@@ -235,7 +262,7 @@ export async function getCatalog(filters: CatalogFilters) {
   if (filters.color.length) and.push({ color: { name: { in: filters.color } } });
   if (filters.min !== null) and.push({ finalPrice: { gte: filters.min } });
   if (filters.max !== null) and.push({ finalPrice: { lte: filters.max } });
-  if (filters.stock) and.push({ stock: { gt: 0 } });
+  if (filters.stock) and.push({ ...nonSampleProduct, stock: { gt: 0 } });
   if (filters.deal) and.push({ discountPercent: { gt: 0 } });
   const where: Prisma.ProductWhereInput = { AND: and };
 
@@ -344,6 +371,15 @@ export async function getSimilar(product: Pick<Product, "id" | "category" | "mat
     select: summarySelect,
   }), []);
   let rows = same;
+  if (!rows.length && !product.material) {
+    const group = (await getCategories()).find((c) => c.slug === product.category || c.children.some((s) => s.slug === product.category));
+    if (group) {
+      rows = await dbOrEmpty(() => db.product.findMany({
+        where: { ...published, category: { isActive: true, slug: { in: [group.slug, ...group.children.map((s) => s.slug)] } }, id: { not: BigInt(product.id) } },
+        orderBy: [{ soldCount: "desc" }, { id: "desc" }], take: limit, select: summarySelect,
+      }), []);
+    }
+  }
   if (rows.length < limit && product.material) {
     const others = await dbOrEmpty(() => db.product.findMany({
       where: { ...published, material: { name: product.material }, category: { slug: { not: product.category }, isActive: true } },
@@ -397,7 +433,7 @@ export async function getProductsByIds(ids: number[]): Promise<ProductSummary[]>
 export async function getCartProducts(ids: number[]): Promise<CartProduct[]> {
   const clean = Array.from(new Set(ids.filter((id) => Number.isInteger(id) && id > 0))).slice(0, 50);
   if (!clean.length) return [];
-  const rows = await db.product.findMany({ where: { ...published, id: { in: clean.map(BigInt) } }, select: summarySelect });
+  const rows = await db.product.findMany({ where: { ...published, ...nonSampleProduct, id: { in: clean.map(BigInt) } }, select: summarySelect });
   return rows.map((row) => {
     const p = toSummary(row);
     return { id: p.id, slug: p.slug, name: p.name, categoryName: p.categoryName, price: p.price, discount: p.discount, finalPrice: p.finalPrice, stock: p.stock, image: p.images[0] ?? "" };

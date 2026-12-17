@@ -6,6 +6,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { TAGS } from "@/lib/cache-tags";
 import { fieldErrors, placeOrderSchema, type PlaceOrderInput } from "@/lib/checkout";
 import { paymentQuote } from "@/lib/payment";
+import { nonSampleProduct } from "@/lib/sample-product";
 import { productImageUrl } from "@/lib/media";
 import { db } from "@/lib/server/db";
 import { getCartProducts } from "@/lib/server/catalog";
@@ -78,7 +79,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
     const order = await db.$transaction(
       async (tx) => {
         const products = await tx.product.findMany({
-          where: { id: { in: ids }, status: "published", category: { isActive: true } },
+          where: { ...nonSampleProduct, id: { in: ids }, status: "published", category: { isActive: true } },
           select: {
             id: true,
             name: true,
@@ -107,7 +108,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
         // reserve stock atomically; the conditional update fails if someone bought the last items meanwhile
         for (const { p, qty } of lines) {
           const res = await tx.product.updateMany({
-            where: { id: p.id, status: "published", finalPrice: p.finalPrice, stock: { gte: qty } },
+            where: { ...nonSampleProduct, id: p.id, status: "published", finalPrice: p.finalPrice, stock: { gte: qty } },
             data: { stock: { decrement: qty }, soldCount: { increment: qty } },
           });
           if (res.count !== 1) throw new StockError();

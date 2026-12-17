@@ -49,7 +49,7 @@ export function CartView({ picks }: { picks: ProductSummary[] }) {
   }
 
   if (count === 0) {
-    const suggestions = picks.filter((p) => p.stock > 0).slice(0, 4);
+    const suggestions = picks.filter((p) => p.stock > 0 || p.isSample).slice(0, 4);
     return (
       <div className="container-x py-12 md:py-20">
         <div className="relative mx-auto flex max-w-2xl flex-col items-center overflow-hidden rounded-[2.5rem] bg-milk px-6 py-16 text-center shadow-[0_30px_80px_-50px_rgba(31,25,21,0.5)]">
