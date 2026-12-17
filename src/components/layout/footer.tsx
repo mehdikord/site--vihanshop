@@ -108,7 +108,12 @@ export function Footer({ site, categories }: { site: SiteInfo; categories: Categ
       <div className="relative border-t border-white/10">
         <div className="container-x flex flex-col items-center justify-between gap-3 py-6 text-xs text-cream/55 sm:flex-row">
           <p>© {site.name} — تمامی حقوق محفوظ است.</p>
-          <p>ساخته‌شده با عشق برای خانه‌های زیبا</p>
+          <p>
+            پیاده‌سازی توسط{" "}
+            <a href="https://tarnama.farahame.com" target="_blank" rel="noopener noreferrer" className="font-bold text-apricot hover:underline">
+              فراهم
+            </a>
+          </p>
         </div>
       </div>
     </footer>
