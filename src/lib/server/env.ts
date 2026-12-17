@@ -10,13 +10,8 @@ const schema = z.object({
   NEXT_PUBLIC_SITE_URL: z.url().default("http://localhost:3000"),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
 
-  DATABASE_URL: z.string().url().optional(),
-  DB_HOST: z.string().min(1).default("127.0.0.1"),
-  DB_PORT: z.coerce.number().int().positive().default(3306),
-  DB_DATABASE: z.string().min(1),
-  DB_USERNAME: z.string().min(1),
-  DB_PASSWORD: z.string().default(""),
-  DB_CONNECTION_LIMIT: z.coerce.number().int().positive().default(10),
+  DATABASE_URL: z.url({ protocol: /^mysql$/ }),
+  DB_CONNECTION_LIMIT: z.coerce.number().int().positive().default(5),
 
   S3_ENDPOINT: z.url(),
   S3_REGION: z.string().min(1),

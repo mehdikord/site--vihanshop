@@ -2,6 +2,7 @@ import "dotenv/config";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { S3Client } from "@aws-sdk/client-s3";
 import { PrismaClient } from "../../src/generated/prisma/client";
+import { databaseConfig } from "../../src/lib/server/database-config";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -10,16 +11,7 @@ function required(name: string): string {
 }
 
 export const db = new PrismaClient({
-  adapter: new PrismaMariaDb({
-    host: process.env.DB_HOST ?? "127.0.0.1",
-    port: Number(process.env.DB_PORT ?? 3306),
-    user: required("DB_USERNAME"),
-    password: process.env.DB_PASSWORD ?? "",
-    database: required("DB_DATABASE"),
-    connectionLimit: 5,
-    allowPublicKeyRetrieval: true,
-    timezone: "Z",
-  }),
+  adapter: new PrismaMariaDb(databaseConfig(required("DATABASE_URL"))),
 });
 
 export const s3 = new S3Client({

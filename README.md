@@ -16,8 +16,8 @@
 پیش‌نیازها: Node.js 20 یا بالاتر، MySQL 8+ (یا MariaDB 10.6+)، و یک باکت در آروان.
 
 ```bash
+cp -n .env.example .env          # اگر فایل وجود ندارد، آن را بسازید و مقادیر را تکمیل کنید
 npm install                      # prisma generate هم خودکار اجرا می‌شود
-cp .env.example .env             # مقادیر را تکمیل کنید (پایین را ببینید)
 
 # ساخت دیتابیس خالی با charset درست
 mysql -uroot -e "CREATE DATABASE vihanshop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
@@ -36,7 +36,7 @@ npm run build && npm start       # production  (یا: npx pm2 start ecosystem.co
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | آدرس نهایی سایت، مثل `https://vihanshop.com` — برای canonical، sitemap و **کوکی امن** (روی https کوکی مدیر `__Host-` و `Secure` می‌شود و HSTS فعال می‌شود) |
 | `APP_SECRET` | کلید تصادفی حداقل ۳۲ کاراکتری (برای هش توکن نشست‌ها و سفارش‌ها). بعد از راه‌اندازی **تغییر ندهید**، وگرنه همه‌ی مدیران خارج می‌شوند |
-| `DB_*` و `DATABASE_URL` | اتصال MySQL؛ `DATABASE_URL` فقط برای Prisma CLI است و باید با `DB_*` یکی باشد |
+| `DATABASE_URL` | آدرس مشترک اتصال MySQL برای برنامه، Prisma CLI و اسکریپت‌های seed. کاراکترهای خاص نام کاربری و رمز عبور را به‌صورت URL-encoded بنویسید (مثلاً `%40` به‌جای `@`). |
 | `S3_ENDPOINT` `S3_REGION` `S3_BUCKET` `S3_ACCESS_KEY` `S3_SECRET_KEY` | فضای ابری آروان (`https://s3.ir-thr-at1.arvanstorage.ir`، `ir-thr-at1`، `vihanshop`) |
 | `SMS_DRIVER` | `fake` (پیش‌فرض): پیامکی ارسال نمی‌شود و کد ورود همه‌ی کاربران `SMS_FAKE_CODE` است — `kavenegar`: ارسال واقعی |
 | `SMS_FAKE_CODE` | کد ثابت ورود در حالت `fake` (پیش‌فرض `123456`) |

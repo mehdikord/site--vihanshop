@@ -10,6 +10,8 @@
 !.yarn/releases
 !.yarn/versions
 
+/docs/ChatExport_2026-12-17
+
 # testing
 /coverage
 
