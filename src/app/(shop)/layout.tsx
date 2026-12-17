@@ -11,7 +11,7 @@ export default async function ShopLayout({ children }: LayoutProps<"/">) {
   return (
     <SiteProvider site={site}>
       <Header categories={categories} />
-      <main className="flex-1 pt-(--header-h)">{children}</main>
+      <main className="flex-1">{children}</main>
       <Footer site={site} categories={categories} />
       <CartDrawer suggestions={suggestions} />
     </SiteProvider>

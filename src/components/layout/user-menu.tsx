@@ -30,11 +30,11 @@ export function UserMenu() {
     return (
       <Link
         href={`/login${next}`}
-        className="flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-ink transition hover:bg-ink/5"
+        className="flex size-10 shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-bold whitespace-nowrap text-ink transition hover:bg-coral-soft/60 lg:h-11 lg:w-auto lg:px-2"
         aria-label="ورود یا ثبت‌نام"
       >
-        <User className="size-5" />
-        <span className="hidden md:inline">ورود | ثبت‌نام</span>
+        <span className="grid size-9 place-items-center rounded-full lg:bg-coral-soft/50"><User className="size-5" /></span>
+        <span className="hidden lg:inline">ورود / ثبت‌نام</span>
       </Link>
     );
   }
@@ -57,7 +57,7 @@ export function UserMenu() {
           className="flex h-11 shrink-0 items-center gap-2 rounded-full p-1 pe-1 text-sm font-bold text-ink transition hover:bg-ink/5 data-[state=open]:bg-ink/5 md:pe-3.5"
         >
           <span className="grid size-9 place-items-center rounded-full bg-coral font-display text-lg leading-none text-white">{initialOf(user)}</span>
-          <span className="hidden max-w-28 truncate md:inline">{user.firstName || "حساب من"}</span>
+          <span className="hidden max-w-24 truncate lg:inline">{user.firstName || "حساب من"}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-64 rounded-[1.5rem] border-border bg-milk p-2">

@@ -2,11 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Form from "next/form";
-import { Menu, Search, ShoppingBag, Sparkles, Truck, User } from "lucide-react";
+import {
+  ArrowLeft, BadgePercent, Boxes, CookingPot, CupSoda, Flower2, HandPlatter, Heart, LayoutGrid,
+  Menu, PackageCheck, Phone, ShoppingBag, Sparkles, SprayCan, Truck, User, Utensils, WalletCards,
+  type LucideIcon,
+} from "lucide-react";
+import { HeaderSearch } from "./header-search";
 import { CategoryMegaMenu, MobileCategories } from "./category-menu";
 import { UserMenu } from "./user-menu";
-import { useAuth, useCart } from "@/lib/store";
+import { useAuth, useCart, useWishlist } from "@/lib/store";
 import type { CategoryItem } from "@/lib/types";
 import { useCartSummary, useSite } from "@/components/site-provider";
 import { formatNumber, toFa } from "@/lib/format";
@@ -18,156 +22,160 @@ const links = [
   { href: "/", label: "خانه" },
   { href: "/products", label: "همه محصولات" },
   { href: "/products?deal=1", label: "تخفیف‌های ویژه", hot: true },
+  { href: "/#installments", label: "خرید اقساطی" },
+  { href: "/users/wishlist", label: "علاقه‌مندی‌ها" },
+  { href: "/users/orders", label: "پیگیری سفارش" },
   { href: "/blog", label: "وبلاگ" },
   { href: "/about", label: "درباره ما" },
   { href: "/contact", label: "تماس با ما" },
 ];
 
-export function Header({ categories }: { categories: CategoryItem[] }) {
+const categoryIcons: Record<string, LucideIcon> = {
+  "serving-ware": HandPlatter,
+  dinnerware: Utensils,
+  drinkware: CupSoda,
+  "cookware-and-tools": CookingPot,
+  "storage-and-organization": Boxes,
+  "kitchen-essentials": SprayCan,
+  "home-accessories": Flower2,
+};
+
+function ServiceBar() {
   const site = useSite();
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const { count, hydrated } = useCartSummary();
-  const openCart = useCart((s) => s.openCart);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 16);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   return (
-    <header
-      className={cn(
-        "fixed inset-x-0 top-0 z-40 transition-[background-color,box-shadow,backdrop-filter] duration-300",
-        scrolled ? "bg-cream/85 shadow-[0_8px_30px_-18px_rgba(31,25,21,0.35)] backdrop-blur-xl" : "bg-transparent",
-      )}
-    >
-      {/* announcement bar */}
-      <div
-        className={cn(
-          "overflow-hidden bg-ink text-cream transition-[max-height] duration-300",
-          scrolled ? "max-h-0" : "max-h-9",
-        )}
-      >
-        <div className="container-x flex h-9 items-center justify-center gap-2 text-[0.72rem] font-medium sm:text-xs">
-          <Truck className="size-4 text-apricot" />
-          <span>{site.announcement}</span>
+    <div className="bg-ink text-white print:hidden">
+      <div className="container-x flex h-8 items-center justify-between gap-4 text-[0.7rem] font-medium sm:text-xs">
+        <div className="flex min-w-0 items-center gap-2">
+          <Truck className="size-4 shrink-0 text-coral-soft" />
+          <span className="truncate">{site.announcement || "ارسال به سراسر ایران"}</span>
           {site.freeShippingThreshold > 0 && (
-            <>
-              <span className="hidden text-cream/40 sm:inline">✦</span>
-              <span className="hidden sm:inline">ارسال رایگان برای خریدهای بالای {formatNumber(site.freeShippingThreshold)} تومان</span>
-            </>
+            <span className="ms-2 hidden shrink-0 border-s border-white/25 ps-4 text-white/90 xl:inline">
+              ارسال رایگان از {formatNumber(site.freeShippingThreshold)} تومان
+            </span>
           )}
         </div>
-      </div>
-
-      <div className="container-x flex h-[4.5rem] items-center gap-1 sm:gap-3 lg:gap-4">
-        <MobileNav categories={categories} onOpen={() => setSearchOpen(false)} />
-        <Logo />
-
-        <nav className="hidden items-center gap-1 xl:flex" aria-label="ناوبری اصلی">
-          {links.slice(0, 2).map((l) => (
-            <NavLink key={l.href} {...l} />
-          ))}
-
-          <CategoryMegaMenu categories={categories} onOpen={() => setSearchOpen(false)} />
-
-          {links.slice(2).map((l) => (
-            <NavLink key={l.href} {...l} />
-          ))}
+        <nav aria-label="خدمات فروشگاه" className="flex shrink-0 items-center gap-5 text-white/90">
+          <Link href="/#installments" className="hidden items-center gap-1.5 hover:text-white lg:flex"><WalletCards className="size-4" />خرید اقساطی</Link>
+          <Link href="/users/orders" prefetch={false} className="hidden items-center gap-1.5 hover:text-white md:flex"><PackageCheck className="size-4" />پیگیری سفارش</Link>
+          <Link href="/blog" className="hidden hover:text-white lg:block">مجله ویهان</Link>
+          <Link href="/about" className="hidden hover:text-white lg:block">درباره ما</Link>
+          <Link href="/contact" className="hidden items-center gap-1.5 hover:text-white sm:flex"><Phone className="size-3.5" />تماس با ما</Link>
+          {site.instagram.url && (
+            <a href={site.instagram.url} target="_blank" rel="noopener noreferrer" aria-label="اینستاگرام ویهان شاپ" className="grid h-8 place-items-center hover:text-white">
+              <InstagramIcon className="size-4" />
+            </a>
+          )}
         </nav>
-
-        <div className="ms-auto flex items-center sm:gap-1.5">
-          <Form action="/products" className="relative hidden min-[1440px]:block">
-            <input
-              name="q"
-              type="search"
-              placeholder="جستجوی محصول…"
-              aria-label="جستجوی محصول"
-              className="h-11 w-48 rounded-full border border-border bg-milk/80 pe-4 ps-11 text-sm outline-none transition-all placeholder:text-muted-foreground focus:border-coral focus:ring-4 focus:ring-coral/15"
-            />
-            <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          </Form>
-          <button
-            type="button"
-            aria-label="جستجو"
-            aria-expanded={searchOpen}
-            onClick={() => setSearchOpen(!searchOpen)}
-            className="grid size-10 place-items-center rounded-full text-ink transition hover:bg-ink/5 min-[1440px]:hidden"
-          >
-            <Search className="size-5" />
-          </button>
-
-          <UserMenu />
-
-          <button
-            type="button"
-            onClick={openCart}
-            aria-label="سبد خرید"
-            className="group relative flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-coral px-3 sm:px-4 text-sm font-bold text-white transition hover:bg-coral-dark active:scale-95"
-          >
-            <ShoppingBag className="size-5 transition-transform group-hover:-rotate-12" />
-            <span className="hidden sm:inline">سبد خرید</span>
-            <span
-              className={cn(
-                "absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-milk px-1 ring-1 ring-border text-xs font-extrabold text-coral-dark transition-transform group-hover:bg-milk group-hover:text-coral",
-                hydrated && count > 0 ? "scale-100" : "scale-0",
-              )}
-            >
-              {toFa(count)}
-            </span>
-          </button>
-        </div>
       </div>
-      {searchOpen && (
-        <Form action="/products" onSubmit={() => setSearchOpen(false)} onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
-          className="container-x flex gap-2 bg-background py-3 shadow-sm min-[1440px]:hidden">
-          <input name="q" type="search" autoFocus maxLength={80} aria-label="جستجوی محصول" placeholder="نام محصول را بنویسید…"
-            className="h-11 min-w-0 flex-1 rounded-full border bg-milk px-4 text-sm outline-coral" />
-          <button className="rounded-full bg-coral px-5 text-sm font-bold text-white">جستجو</button>
-        </Form>
-      )}
-    </header>
+    </div>
   );
 }
 
-function NavLink({ href, label, hot }: { href: string; label: string; hot?: boolean }) {
+function WishlistLink({ className }: { className: string }) {
+  const saved = useWishlist((s) => s.ids.length);
   return (
-    <Link
-      href={href}
-      className={cn(
-        "flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition",
-        hot ? "text-coral hover:bg-coral/10" : "text-ink/80 hover:bg-ink/5 hover:text-ink",
-      )}
-    >
-      {hot && <Sparkles className="size-4" />}
-      {label}
+    <Link href="/users/wishlist" prefetch={false} aria-label="علاقه‌مندی‌ها" className={cn("relative size-10 place-items-center rounded-xl text-ink transition-colors hover:bg-coral-soft/60 sm:size-11", className)}>
+      <Heart className="size-[1.35rem]" />
+      {saved > 0 && <span className="absolute end-0 top-0 rounded-full bg-coral px-1.5 text-xs font-bold text-white">{toFa(saved)}</span>}
     </Link>
   );
 }
 
-function MobileNav({ categories, onOpen }: { categories: CategoryItem[]; onOpen: () => void }) {
+function ShoppingActions() {
+  const { count, hydrated } = useCartSummary();
+  const openCart = useCart((s) => s.openCart);
+  return (
+    <div className="flex shrink-0 items-center sm:gap-1 lg:gap-2">
+      <UserMenu />
+      <WishlistLink className="hidden min-[360px]:grid" />
+      <span className="mx-1 hidden h-6 w-px bg-border sm:block" />
+      <button type="button" onClick={openCart} aria-label="سبد خرید"
+        className="relative flex h-10 min-w-10 items-center justify-center gap-2 rounded-[0.85rem] bg-coral-dark px-2.5 text-sm font-bold text-white transition-colors hover:bg-ink sm:h-11 sm:px-4">
+        <ShoppingBag className="size-5" />
+        <span className="hidden whitespace-nowrap sm:inline">سبد خرید</span>
+        {hydrated && count > 0 && (
+          <span className="absolute -end-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-coral-soft px-1 text-xs text-coral-dark ring-2 ring-white">
+            {toFa(count)}
+          </span>
+        )}
+      </button>
+    </div>
+  );
+}
+
+function CategoryBar({ categories }: { categories: CategoryItem[] }) {
+  return (
+    <nav aria-label="ناوبری اصلی" className="hidden border-b border-coral/10 bg-[#f1f5ee] lg:block print:hidden">
+      <div className="container-x flex h-12 items-center gap-3 xl:gap-4">
+        <Link href="/products" className="flex shrink-0 items-center gap-1.5 border-e pe-3 text-xs font-extrabold text-coral-dark hover:text-coral xl:pe-4 xl:text-sm">
+          همه محصولات <ArrowLeft className="size-4" />
+        </Link>
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center justify-between gap-2 overflow-x-auto overscroll-x-contain">
+          {categories.map((category) => {
+            const Icon = categoryIcons[category.slug] ?? LayoutGrid;
+            return (
+              <Link key={category.slug} href={`/products?category=${encodeURIComponent(category.slug)}`} prefetch={false}
+                className="flex h-12 shrink-0 items-center gap-1 border-b-2 border-transparent text-xs font-semibold text-ink transition-colors hover:border-coral hover:text-coral focus-visible:border-coral xl:text-sm">
+                <Icon className="hidden size-4 text-coral min-[1180px]:block" />{category.name}
+              </Link>
+            );
+          })}
+        </div>
+        <Link href="/products?deal=1" className="flex shrink-0 items-center gap-1.5 rounded-[0.7rem] bg-white px-2 py-2 text-xs font-extrabold text-coral-dark ring-1 ring-coral/15 transition-colors hover:bg-coral-soft xl:px-3 xl:text-sm">
+          <BadgePercent className="size-4" />تخفیف‌های ویژه
+        </Link>
+      </div>
+    </nav>
+  );
+}
+
+export function Header({ categories }: { categories: CategoryItem[] }) {
+  return (
+    <>
+      <ServiceBar />
+      <header className="sticky top-0 z-40 border-b border-coral/10 bg-white shadow-[0_3px_12px_-10px_rgba(32,51,41,0.2)]">
+        <div className="container-x flex h-[4.5rem] items-center justify-between gap-1 sm:gap-4 lg:gap-6 xl:gap-8">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <MobileNav categories={categories} />
+            <Logo />
+          </div>
+          <CategoryMegaMenu categories={categories} />
+          <HeaderSearch categories={categories} className="hidden max-w-2xl flex-1 md:block" />
+          <ShoppingActions />
+        </div>
+      </header>
+      <div className="border-b bg-white print:hidden lg:hidden">
+        <div className="container-x flex items-center justify-between gap-3 py-2">
+          <HeaderSearch categories={categories} className="z-30 flex-1 md:hidden" />
+          <Link href="/products" className="hidden items-center gap-2 text-sm font-bold md:flex"><LayoutGrid className="size-4" />همه محصولات</Link>
+          <Link href="/products?deal=1" className="hidden items-center gap-2 text-sm font-bold text-coral-dark md:flex"><BadgePercent className="size-4" />تخفیف‌های ویژه</Link>
+          <Link href="/#installments" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[0.9rem] bg-coral-soft/60 px-3 text-xs font-bold text-coral-dark max-[375px]:hidden md:text-sm">
+            <WalletCards className="size-4" />خرید قسطی
+          </Link>
+        </div>
+      </div>
+      <CategoryBar categories={categories} />
+    </>
+  );
+}
+
+function MobileNav({ categories }: { categories: CategoryItem[] }) {
   const site = useSite();
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 80rem)");
+    const desktop = window.matchMedia("(min-width: 64rem)");
     const close = () => setOpen(false);
     desktop.addEventListener("change", close);
     return () => desktop.removeEventListener("change", close);
   }, []);
 
   return (
-    <Sheet open={open} onOpenChange={(value) => {
-      if (value) onOpen();
-      setOpen(value);
-    }}>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <button
           type="button"
           aria-label="منو"
-          className="grid size-11 place-items-center rounded-full text-ink transition hover:bg-ink/5 xl:hidden"
+          className="grid size-10 shrink-0 place-items-center rounded-xl text-ink transition hover:bg-coral-soft lg:hidden"
         >
           <Menu className="size-6" />
         </button>
@@ -184,17 +192,7 @@ function MobileNav({ categories, onOpen }: { categories: CategoryItem[]; onOpen:
         </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
-          <Form action="/products" onSubmit={() => setOpen(false)} className="relative mx-5">
-            <input
-              name="q"
-              type="search"
-              placeholder="جستجوی محصول…"
-              aria-label="جستجوی محصول"
-              className="h-12 w-full rounded-full border border-border bg-milk pe-4 ps-11 text-sm outline-none focus:border-coral"
-            />
-            <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          </Form>
-
+          <HeaderSearch categories={categories} className="mx-4" onNavigate={() => setOpen(false)} />
           <MobileCategories categories={categories} onClose={() => setOpen(false)} />
           <MobileAccountLink />
 
@@ -215,7 +213,7 @@ function MobileNav({ categories, onOpen }: { categories: CategoryItem[]; onOpen:
             ))}
           </nav>
 
-          <a
+          {site.instagram.url && <a
             href={site.instagram.url}
             target="_blank"
             rel="noopener noreferrer"
@@ -223,7 +221,7 @@ function MobileNav({ categories, onOpen }: { categories: CategoryItem[]; onOpen:
           >
             <InstagramIcon />
             <span dir="ltr">{site.instagram.handle}</span>
-          </a>
+          </a>}
         </div>
       </SheetContent>
     </Sheet>

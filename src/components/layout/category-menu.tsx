@@ -26,10 +26,10 @@ function CategoryLabel({ category }: { category: CategoryItem }) {
 function CategoryLinks({ category, onClose }: { category: CategoryItem; onClose: () => void }) {
   return (
     <div className="min-w-0 flex-1">
-      <Link href={categoryUrl(category.slug)} onClick={onClose} className="flex min-h-11 items-center gap-2 text-sm font-bold wrap-anywhere text-coral hover:underline xl:mb-3 xl:border-b xl:pb-3 xl:text-base">
+      <Link href={categoryUrl(category.slug)} onClick={onClose} className="flex min-h-11 items-center gap-2 text-sm font-bold wrap-anywhere text-coral hover:underline lg:mb-3 lg:border-b lg:pb-3 lg:text-base">
         همه محصولات {category.name} <ArrowLeft className="size-4 shrink-0" />
       </Link>
-      <ul className="xl:columns-2 xl:gap-x-5">
+      <ul className="lg:columns-2 lg:gap-x-5">
         {category.children.map((child) => (
           <li key={child.slug} className="break-inside-avoid" style={{ paddingInlineStart: `${(child.depth - 1) * 1.25}rem` }}>
             <Link href={categoryUrl(child.slug)} prefetch={false} onClick={onClose}
@@ -44,7 +44,7 @@ function CategoryLinks({ category, onClose }: { category: CategoryItem; onClose:
   );
 }
 
-export function CategoryMegaMenu({ categories, onOpen }: { categories: CategoryItem[]; onOpen: () => void }) {
+export function CategoryMegaMenu({ categories }: { categories: CategoryItem[] }) {
   const [mode, setMode] = useState<"hover" | "click" | null>(null);
   const open = mode !== null;
   const [selected, setSelected] = useState("");
@@ -56,7 +56,7 @@ export function CategoryMegaMenu({ categories, onOpen }: { categories: CategoryI
   const panelId = useId();
   const close = () => setMode(null);
   const show = (next: "hover" | "click") => {
-    onOpen();
+    if (document.activeElement?.closest('[role="search"]') && next === "hover") return;
     setMode(next);
   };
 
@@ -70,7 +70,7 @@ export function CategoryMegaMenu({ categories, onOpen }: { categories: CategoryI
       if (menu.current?.contains(document.activeElement)) trigger.current?.focus();
       setMode(null);
     };
-    const desktop = window.matchMedia("(min-width: 80rem)");
+    const desktop = window.matchMedia("(min-width: 64rem)");
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     document.addEventListener("keydown", escape);
@@ -87,7 +87,7 @@ export function CategoryMegaMenu({ categories, onOpen }: { categories: CategoryI
 
   if (!current) return null;
   return (
-    <div ref={menu} className="flex h-[4.5rem] items-center"
+    <div ref={menu} className="hidden h-[4.5rem] shrink-0 items-center lg:flex"
       onPointerEnter={(e) => {
         window.clearTimeout(leaveTimer.current);
         if (!open && e.pointerType === "mouse") show("hover");
@@ -99,7 +99,7 @@ export function CategoryMegaMenu({ categories, onOpen }: { categories: CategoryI
       }}>
       <button ref={trigger} type="button" aria-expanded={open} aria-controls={open ? panelId : undefined}
         onClick={() => mode === "click" ? close() : show("click")}
-        className="flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-bold whitespace-nowrap text-ink/80 transition-colors aria-expanded:bg-coral-soft aria-expanded:text-coral-dark">
+        className="flex h-11 items-center gap-2 rounded-[0.85rem] bg-coral-soft/70 px-3 text-sm font-bold whitespace-nowrap text-coral-dark transition-colors hover:bg-coral-soft aria-expanded:bg-coral-soft">
         <LayoutGrid className="size-4" /> دسته‌بندی‌ها
         <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
       </button>
@@ -123,7 +123,7 @@ export function CategoryMegaMenu({ categories, onOpen }: { categories: CategoryI
             <Tabs.Content key={current.slug} value={current.slug} tabIndex={-1} className="flex min-w-0 flex-1 items-start gap-6 overflow-y-auto overscroll-contain p-6">
               <CategoryLinks category={current} onClose={close} />
               {current.image && (
-                <Link href={categoryUrl(current.slug)} onClick={close} className="group relative w-56 shrink-0 overflow-hidden rounded-2xl bg-coral-soft">
+                <Link href={categoryUrl(current.slug)} onClick={close} className="group relative w-44 xl:w-56 shrink-0 overflow-hidden rounded-2xl bg-coral-soft">
                   <span className="relative block aspect-square overflow-hidden">
                     <Image src={current.image} alt="" fill sizes="224px" className="object-cover motion-safe:transition-transform motion-safe:duration-500 group-hover:scale-105" />
                   </span>

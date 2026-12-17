@@ -54,7 +54,7 @@ export function Hero() {
     if (stopped || hovering) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) setIndex((i) => (i + 1) % slides.length);
-    }, 1000);
+    }, 5_000);
     return () => window.clearInterval(timer);
   }, [stopped, hovering]);
 

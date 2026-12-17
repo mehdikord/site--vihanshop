@@ -1,10 +1,7 @@
 "use client";
 
-import { useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
 import { ArrowLeft, Gift, PartyPopper, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { QuantityStepper } from "@/components/product/quantity-stepper";
@@ -12,8 +9,6 @@ import { MAX_QTY_PER_ITEM, useCart } from "@/lib/store";
 import { useCartSummary, useSite } from "@/components/site-provider";
 import { toCartProduct, type ProductSummary } from "@/lib/types";
 import { formatNumber, formatPrice, toFa } from "@/lib/format";
-
-gsap.registerPlugin(useGSAP);
 
 export function CartDrawer({ suggestions: suggestionsPool }: { suggestions: ProductSummary[] }) {
   const isOpen = useCart((s) => s.isOpen);
@@ -23,31 +18,10 @@ export function CartDrawer({ suggestions: suggestionsPool }: { suggestions: Prod
   const add = useCart((s) => s.add);
   const { lines, count, subtotal, discount, total, freeShippingLeft, freeShippingProgress } = useCartSummary();
   const maxQty = useSite().maxQtyPerItem;
-  const scope = useRef<HTMLDivElement>(null);
 
   const suggestions = suggestionsPool
     .filter((p) => p.stock > 0 && !lines.some((l) => l.product.id === p.id))
     .slice(0, 4);
-
-  useGSAP(
-    () => {
-      if (!isOpen) return;
-      const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap.from("[data-cart-anim]", {
-          x: -36,
-          opacity: 0,
-          duration: 0.55,
-          ease: "power3.out",
-          stagger: 0.06,
-          delay: 0.12,
-          clearProps: "transform,opacity",
-        });
-      });
-      return () => mm.revert();
-    },
-    { dependencies: [isOpen], scope },
-  );
 
   const close = () => setOpen(false);
 
@@ -58,7 +32,7 @@ export function CartDrawer({ suggestions: suggestionsPool }: { suggestions: Prod
         showCloseButton={false}
         className="gap-0 overflow-hidden border-0 bg-cream p-0 shadow-2xl data-[side=left]:w-full data-[side=left]:sm:max-w-[27.5rem] sm:rounded-r-[2.25rem]"
       >
-        <div ref={scope} className="flex h-full flex-col">
+        <div className="flex h-full flex-col">
           {/* header */}
           <div className="relative overflow-hidden bg-ink px-6 pb-6 pt-6 text-white">
             <span className="absolute -start-10 -top-12 size-40 rounded-full bg-coral/90 blur-2xl" />
@@ -143,8 +117,7 @@ export function CartDrawer({ suggestions: suggestionsPool }: { suggestions: Prod
                 {lines.map(({ product, qty, lineTotal }) => (
                   <div
                     key={product.id}
-                    data-cart-anim
-                    className="group flex gap-3 rounded-3xl bg-milk p-2.5 shadow-[0_6px_24px_-16px_rgba(31,25,21,0.35)]"
+                    className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-3 group flex gap-3 rounded-3xl bg-milk p-2.5 shadow-[0_6px_24px_-16px_rgba(31,25,21,0.35)]"
                   >
                     <Link
                       href={`/products/${product.slug}`}
@@ -196,7 +169,7 @@ export function CartDrawer({ suggestions: suggestionsPool }: { suggestions: Prod
                 ))}
 
                 {suggestions.length > 0 && (
-                  <div data-cart-anim className="pt-3">
+                  <div className="pt-3 motion-safe:animate-in motion-safe:fade-in">
                     <p className="mb-2.5 flex items-center gap-1.5 px-1 text-xs font-bold text-ink">
                       <Gift className="size-4 text-coral" />
                       شاید این‌ها را هم بپسندید
