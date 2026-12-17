@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { Loader2, Printer, Save, Trash2 } from "lucide-react";
 import { ConfirmDialog, useAction } from "@/components/admin/controls";
 import { Button, Card, CardHeader, Field, Input, NativeSelect, Textarea } from "@/components/admin/ui";
+import { canPayInInstallments } from "@/lib/payment";
 import { ORDER_STATUSES, PAYMENT_STATUSES, orderStatusMeta, paymentStatusMeta, type OrderStatus, type PaymentStatus } from "@/lib/order-meta";
 import { deleteOrderAction, updateOrderAction } from "../actions";
 
-type Props = { id: number; status: OrderStatus; paymentStatus: PaymentStatus; trackingCode: string; adminNote: string };
+type Props = { id: number; paymentLink: string; paymentMethod: string; status: OrderStatus; paymentStatus: PaymentStatus; trackingCode: string; adminNote: string };
 
 export function OrderControls({ order }: { order: Props }) {
   const router = useRouter();
   const [status, setStatus] = React.useState(order.status);
   const [paymentStatus, setPaymentStatus] = React.useState(order.paymentStatus);
+  const [paymentLink, setPaymentLink] = React.useState(order.paymentLink);
   const [trackingCode, setTrackingCode] = React.useState(order.trackingCode);
   const [adminNote, setAdminNote] = React.useState(order.adminNote);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
@@ -31,7 +33,8 @@ export function OrderControls({ order }: { order: Props }) {
           className="space-y-4 p-5"
           onSubmit={(e) => {
             e.preventDefault();
-            save.run(() => updateOrderAction({ id: order.id, status, paymentStatus, trackingCode, adminNote }));
+            const link = canPayInInstallments({ status, paymentStatus, paymentMethod: order.paymentMethod }) ? paymentLink : "";
+            save.run(() => updateOrderAction({ id: order.id, status, paymentStatus, paymentLink: link, trackingCode, adminNote }));
           }}
         >
           <Field label="وضعیت سفارش" error={save.errors.status}>
@@ -54,6 +57,11 @@ export function OrderControls({ order }: { order: Props }) {
               ))}
             </NativeSelect>
           </Field>
+          {canPayInInstallments({ status, paymentStatus, paymentMethod: order.paymentMethod }) && (
+            <Field label="لینک پرداخت اسنپ‌پی" error={save.errors.paymentLink} hint="لینک اختصاصی با مبلغ نهایی همین سفارش را وارد کنید. پس از ذخیره فقط در حساب خریدار نمایش داده می‌شود. برای حذف، فیلد را خالی کنید.">
+              <Input type="url" dir="ltr" value={paymentLink} onChange={(e) => setPaymentLink(e.target.value)} maxLength={1024} placeholder="https://…snapppay.ir/…" />
+            </Field>
+          )}
           <Field label="کد رهگیری مرسوله" error={save.errors.trackingCode}>
             <Input dir="ltr" value={trackingCode} onChange={(e) => setTrackingCode(e.target.value)} maxLength={60} />
           </Field>

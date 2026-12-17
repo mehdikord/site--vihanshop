@@ -7,6 +7,9 @@ import { faDate, faDateTime, formatNumber, toFa } from "@/lib/format";
 import { paymentMethodTitle, paymentStatusMeta } from "@/lib/order-meta";
 import { getOrderDetail, getProfile } from "@/lib/server/account";
 import { getSiteInfo } from "@/lib/server/settings";
+import { InstallmentPayment } from "@/components/checkout/installment-payment";
+import { OrderAdjustments } from "@/components/checkout/order-adjustments";
+import { canPayInInstallments } from "@/lib/payment";
 import { requireUser } from "@/lib/server/user-auth";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +36,7 @@ export default async function InvoicePage({ params }: PageProps<"/users/invoices
           description="برای ذخیره به‌صورت PDF، در پنجره‌ی چاپ گزینه‌ی «Save as PDF» را انتخاب کنید."
           actions={<PrintButton />}
         />
+        {canPayInInstallments(order) && <InstallmentPayment number={order.number} url={order.paymentLink} />}
       </div>
 
       <article className="relative overflow-hidden rounded-[1.75rem] border border-border/80 bg-white p-5 text-ink sm:p-8 md:p-10 print:rounded-none print:border-0 print:p-0">
@@ -156,10 +160,7 @@ export default async function InvoicePage({ params }: PageProps<"/users/invoices
               <dt className="text-muted-foreground">جمع کل (بدون تخفیف)</dt>
               <dd className="font-bold tabular-nums">{formatNumber(order.subtotal)}</dd>
             </div>
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">تخفیف</dt>
-              <dd className={cn("font-bold tabular-nums", order.discountTotal ? "text-coral" : "text-muted-foreground")}>{order.discountTotal ? `${formatNumber(order.discountTotal)}−` : "۰"}</dd>
-            </div>
+            <OrderAdjustments order={order} />
             <div className="flex justify-between">
               <dt className="text-muted-foreground">هزینه ارسال</dt>
               <dd className="font-bold tabular-nums">{order.shippingCost ? formatNumber(order.shippingCost) : "رایگان"}</dd>

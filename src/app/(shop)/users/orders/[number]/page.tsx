@@ -8,6 +8,9 @@ import { OrderStatusPill, OrderTracker, PageTitle, Panel, PanelHeader, PaymentPi
 import { faDateTime, formatNumber, formatPrice, toFa } from "@/lib/format";
 import { paymentMethodTitle } from "@/lib/order-meta";
 import { getOrderDetail } from "@/lib/server/account";
+import { InstallmentPayment } from "@/components/checkout/installment-payment";
+import { OrderAdjustments } from "@/components/checkout/order-adjustments";
+import { canPayInInstallments } from "@/lib/payment";
 import { requireUser } from "@/lib/server/user-auth";
 import { cn } from "@/lib/utils";
 
@@ -114,7 +117,7 @@ export default async function OrderPage({ params }: PageProps<"/users/orders/[nu
             <dl className="space-y-2.5 text-sm">
               <Row label="روش پرداخت" value={paymentMethodTitle(order.paymentMethod)} />
               <Row label="جمع کالاها" value={formatPrice(order.subtotal)} />
-              {order.discountTotal > 0 && <Row label="تخفیف" value={`${formatPrice(order.discountTotal)}−`} valueClass="text-coral" />}
+              <OrderAdjustments order={order} />
               <Row label="هزینه ارسال" value={order.shippingCost === 0 ? "رایگان" : formatPrice(order.shippingCost)} />
               <div className="flex items-center justify-between rounded-2xl bg-ink px-4 py-3.5 text-white">
                 <dt className="text-sm font-bold">مبلغ کل</dt>
@@ -122,6 +125,7 @@ export default async function OrderPage({ params }: PageProps<"/users/orders/[nu
               </div>
               {order.paidAt && <p className="pt-1 text-xs text-muted-foreground">پرداخت در {faDateTime(order.paidAt)}</p>}
             </dl>
+            {canPayInInstallments(order) && <InstallmentPayment number={order.number} url={order.paymentLink} />}
           </Panel>
 
           {/* delivery */}

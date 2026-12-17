@@ -11,6 +11,7 @@ const quick = [
   { href: "/products?deal=1", label: "تخفیف‌های ویژه" },
   { href: "/blog", label: "وبلاگ" },
   { href: "/about", label: "درباره ما" },
+  { href: "/#installments", label: "خرید اقساطی" },
   { href: "/contact", label: "تماس با ما" },
   { href: "/cart", label: "سبد خرید" },
   { href: "/users", label: "حساب کاربری" },
@@ -77,27 +78,27 @@ export function Footer({ site, categories }: { site: SiteInfo; categories: Categ
           <h3 className="text-sm font-extrabold text-apricot">ارتباط با ما</h3>
           <ul className="mt-5 space-y-4 text-sm text-cream/75">
             <li className="flex gap-3">
-              <MapPin className="mt-0.5 size-5 shrink-0 text-coral" />
+              <MapPin className="mt-0.5 size-5 shrink-0 text-apricot" />
               <span className="leading-7">{site.address.line}</span>
             </li>
             <li className="flex gap-3">
-              <Clock className="mt-0.5 size-5 shrink-0 text-coral" />
+              <Clock className="mt-0.5 size-5 shrink-0 text-apricot" />
               <span className="leading-7">پشتیبانی آنلاین ۲۴ ساعته، ۷ روز هفته</span>
             </li>
             <li className="flex gap-3">
-              <Phone className="mt-0.5 size-5 shrink-0 text-coral" />
+              <Phone className="mt-0.5 size-5 shrink-0 text-apricot" />
               <a href={site.phone.href} dir="ltr" className="leading-7 transition hover:text-white">
                 {site.phone.display}
               </a>
             </li>
             <li className="flex gap-3">
-              <Send className="mt-0.5 size-5 shrink-0 text-coral" />
+              <Send className="mt-0.5 size-5 shrink-0 text-apricot" />
               <a href={site.telegram.url} target="_blank" rel="noopener noreferrer" dir="ltr" className="leading-7 transition hover:text-white">
                 {site.telegram.handle}
               </a>
             </li>
             <li className="flex gap-3">
-              <ShieldCheck className="mt-0.5 size-5 shrink-0 text-coral" />
+              <ShieldCheck className="mt-0.5 size-5 shrink-0 text-apricot" />
               <span className="leading-7">ضمانت سلامت و اصالت کالا</span>
             </li>
           </ul>

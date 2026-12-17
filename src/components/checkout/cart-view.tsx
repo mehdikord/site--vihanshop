@@ -143,7 +143,7 @@ export function CartView({ picks }: { picks: ProductSummary[] }) {
             >
               <Link href={`/products/${product.slug}`} className="relative aspect-square w-28 shrink-0 overflow-hidden rounded-[1.5rem] bg-muted md:w-40">
                 <Image
-                  src={product.image || "/images/banners/vases.webp"}
+                  src={product.image || "/categories/images/dinnerware.webp"}
                   alt={product.name}
                   fill
                   sizes="160px"

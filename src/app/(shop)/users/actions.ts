@@ -203,7 +203,7 @@ export async function cancelOrderAction(number: string): Promise<ActionResult> {
       if (order.status !== "pending" || order.paymentStatus === "paid") {
         throw new UserError("این سفارش در حال پردازش است و دیگر قابل لغو نیست؛ برای لغو با پشتیبانی تماس بگیرید");
       }
-      const updated = await tx.order.updateMany({ where: { id: order.id, status: "pending" }, data: { status: "cancelled" } });
+      const updated = await tx.order.updateMany({ where: { id: order.id, status: "pending", paymentStatus: { not: "paid" } }, data: { status: "cancelled", paymentLink: null } });
       if (updated.count !== 1) throw new UserError("وضعیت سفارش تغییر کرده است؛ صفحه را تازه کنید");
       // give the reserved stock back
       for (const item of order.items) {

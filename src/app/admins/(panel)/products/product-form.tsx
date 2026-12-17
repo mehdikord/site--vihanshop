@@ -293,6 +293,12 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
           <Card>
             <CardHeader title="انتشار" />
             <div className="space-y-4 p-5">
+              {form.status === "draft" && (!form.images.length || final <= 0 || !form.stock) && (
+                <p className="rounded-xl bg-coral-soft p-3 text-xs leading-6 text-coral-dark">
+                  برای آماده‌سازی فروش: {[!form.images.length && "تصویر اصلی", final <= 0 && "قیمت نهایی", !form.stock && "موجودی"].filter(Boolean).join("، ")} را تکمیل کنید.
+                  {!form.stock && " محصول بدون موجودی قابل خرید نیست."}
+                </p>
+              )}
               <Field label="وضعیت">
                 <NativeSelect value={form.status} onChange={(e) => set("status", e.target.value as ProductFormData["status"])}>
                   <option value="published">منتشرشده — در فروشگاه نمایش داده می‌شود</option>

@@ -24,6 +24,7 @@ export type CheckoutInfoInput = z.input<typeof checkoutInfoSchema>;
 export const placeOrderSchema = z.object({
   info: checkoutInfoSchema,
   paymentMethod: z.enum(PAYMENT_METHODS),
+  expectedTotal: z.number().int().positive(),
   items: z
     .array(z.object({ id: z.number().int().positive(), qty: z.number().int().min(1).max(100) }))
     .min(1, "سبد خرید خالی است")
@@ -34,6 +35,7 @@ export const placeOrderSchema = z.object({
 export type PlaceOrderInput = {
   info: { firstName: string; lastName: string; phone: string; addressId: number; note: string; shipping: string };
   paymentMethod: string;
+  expectedTotal: number;
   items: { id: number; qty: number }[];
 };
 

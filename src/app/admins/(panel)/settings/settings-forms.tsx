@@ -3,9 +3,10 @@
 import * as React from "react";
 import { Clock, Loader2, Plus, Save, X } from "lucide-react";
 import { useAction } from "@/components/admin/controls";
-import { Button, Card, CardHeader, Field, Input, Textarea } from "@/components/admin/ui";
+import { Button, Card, CardHeader, Field, Input, NativeSelect, Textarea } from "@/components/admin/ui";
 import { formatNumber, toEn } from "@/lib/format";
 import type { SettingGroup, Settings } from "@/lib/settings";
+import { pricingPolicies } from "@/lib/payment";
 import { cn } from "@/lib/utils";
 import { saveSettingsAction } from "./actions";
 
@@ -13,7 +14,7 @@ const SECTIONS: { id: SettingGroup; label: string }[] = [
   { id: "general", label: "فروشگاه" },
   { id: "contact", label: "تماس و آدرس" },
   { id: "social", label: "شبکه‌های اجتماعی" },
-  { id: "shop", label: "سبد خرید و ارسال" },
+  { id: "shop", label: "فروش و پرداخت" },
 ];
 
 const digits = (v: string) => toEn(v).replace(/\D/g, "");
@@ -164,7 +165,7 @@ function SocialForm({ initial }: { initial: Settings["social"] }) {
           <Field label="تلگرام" error={g.errors.telegram}>
             <Input dir="ltr" value={g.value.telegram} onChange={(e) => g.set("telegram", handle(e.target.value))} maxLength={60} placeholder="username" />
           </Field>
-          <Field label="واتس‌اپ (شماره)" error={g.errors.whatsapp}>
+          <Field label="واتساپ فروشگاه" hint="برای درخواست لینک اسنپ‌پی؛ اگر خالی باشد فقط پیگیری از حساب کاربری فعال است." error={g.errors.whatsapp}>
             <Input dir="ltr" inputMode="tel" value={g.value.whatsapp} onChange={(e) => g.set("whatsapp", digits(e.target.value))} maxLength={11} placeholder="09xxxxxxxxx" />
           </Field>
         </div>
@@ -179,7 +180,7 @@ function ShopForm({ initial }: { initial: Settings["shop"] }) {
   const num = (v: string, max: number) => Math.min(max, Number(digits(v)) || 0);
   return (
     <Card id="shop" className="scroll-mt-24">
-      <CardHeader title="سبد خرید و ارسال" />
+      <CardHeader title="سبد خرید، ارسال و پرداخت" />
       <form onSubmit={g.save}>
         <div className="grid gap-4 p-5 sm:grid-cols-3">
           <Field label="حد ارسال رایگان (تومان)" error={g.errors.freeShippingThreshold} hint={g.value.freeShippingThreshold ? `سفارش‌های بالای ${formatNumber(g.value.freeShippingThreshold)} تومان` : "۰ = ارسال رایگان غیرفعال"}>
@@ -191,6 +192,18 @@ function ShopForm({ initial }: { initial: Settings["shop"] }) {
           <Field label="حداکثر تعداد هر کالا در سبد" error={g.errors.maxQtyPerItem} hint="بین ۱ تا ۵۰">
             <Input dir="ltr" inputMode="numeric" value={String(g.value.maxQtyPerItem)} onChange={(e) => g.set("maxQtyPerItem", num(e.target.value, 50))} className={cn(!g.value.maxQtyPerItem && "border-destructive")} />
           </Field>
+          <Field label="سیاست قیمت‌گذاری" error={g.errors.pricingPolicy}>
+            <NativeSelect value={g.value.pricingPolicy} onChange={(e) => g.set("pricingPolicy", e.target.value as Settings["shop"]["pricingPolicy"])}>
+              {Object.entries(pricingPolicies).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            </NativeSelect>
+          </Field>
+          <Field label="درصد تخفیف نقدی" error={g.errors.cashDiscountPercent} hint="پرداخت اینترنتی و کارت به کارت">
+            <Input dir="ltr" inputMode="numeric" value={g.value.cashDiscountPercent || ""} onChange={(e) => g.set("cashDiscountPercent", num(e.target.value, 99))} />
+          </Field>
+          <Field label="درصد کارمزد اسنپ‌پی" error={g.errors.installmentFeePercent} hint="فقط در صورت مجاز بودن طبق قرارداد پذیرنده">
+            <Input dir="ltr" inputMode="numeric" value={g.value.installmentFeePercent || ""} onChange={(e) => g.set("installmentFeePercent", num(e.target.value, 100))} />
+          </Field>
+          <p className="text-xs leading-6 text-muted-foreground sm:col-span-3">فقط سیاست انتخاب‌شده روی مبلغ کالاها پس از تخفیف محصول اعمال می‌شود. هزینه ارسال و حد ارسال رایگان تغییر نمی‌کند. لینک اختصاصی هر سفارش اقساطی را در مدیریت سفارش وارد کنید.</p>
         </div>
         <SaveBar pending={g.pending} dirty={g.dirty} />
       </form>

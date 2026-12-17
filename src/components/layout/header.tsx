@@ -25,6 +25,7 @@ const links = [
 
 export function Header({ categories }: { categories: CategoryItem[] }) {
   const site = useSite();
+  const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { count, hydrated } = useCartSummary();
   const openCart = useCart((s) => s.openCart);
@@ -62,11 +63,11 @@ export function Header({ categories }: { categories: CategoryItem[] }) {
         </div>
       </div>
 
-      <div className="container-x flex h-[4.5rem] items-center gap-3 lg:gap-5">
+      <div className="container-x flex h-[4.5rem] items-center gap-1 sm:gap-3 lg:gap-4">
         <MobileNav categories={categories} />
         <Logo />
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="ناوبری اصلی">
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="ناوبری اصلی">
           {links.slice(0, 2).map((l) => (
             <NavLink key={l.href} {...l} />
           ))}
@@ -82,7 +83,7 @@ export function Header({ categories }: { categories: CategoryItem[] }) {
             </button>
             <div className="invisible absolute inset-x-0 top-full z-10 translate-y-2 opacity-0 transition-all duration-300 group-focus-within/mega:visible group-focus-within/mega:translate-y-0 group-focus-within/mega:opacity-100 group-hover/mega:visible group-hover/mega:translate-y-0 group-hover/mega:opacity-100">
               <div className="container-x pt-1">
-                <div className="grid grid-cols-4 gap-3 rounded-[2rem] border border-border bg-milk p-4 shadow-2xl shadow-ink/10 xl:grid-cols-8">
+                <div className="grid grid-cols-4 gap-3 rounded-[2rem] border border-border bg-milk p-4 shadow-2xl shadow-ink/10 xl:grid-cols-7">
                   {categories.map((c) => (
                     <Link
                       key={c.slug}
@@ -111,24 +112,26 @@ export function Header({ categories }: { categories: CategoryItem[] }) {
           ))}
         </nav>
 
-        <div className="ms-auto flex items-center gap-1.5">
-          <Form action="/products" className="relative hidden xl:block">
+        <div className="ms-auto flex items-center sm:gap-1.5">
+          <Form action="/products" className="relative hidden min-[1440px]:block">
             <input
               name="q"
               type="search"
               placeholder="جستجوی محصول…"
               aria-label="جستجوی محصول"
-              className="h-11 w-48 rounded-full border border-border bg-milk/80 pe-4 ps-11 text-sm outline-none transition-all placeholder:text-muted-foreground focus:w-64 focus:border-coral focus:ring-4 focus:ring-coral/15"
+              className="h-11 w-48 rounded-full border border-border bg-milk/80 pe-4 ps-11 text-sm outline-none transition-all placeholder:text-muted-foreground focus:border-coral focus:ring-4 focus:ring-coral/15"
             />
             <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           </Form>
-          <Link
-            href="/products"
+          <button
+            type="button"
             aria-label="جستجو"
-            className="grid size-11 place-items-center rounded-full text-ink transition hover:bg-ink/5 xl:hidden"
+            aria-expanded={searchOpen}
+            onClick={() => setSearchOpen(!searchOpen)}
+            className="grid size-10 place-items-center rounded-full text-ink transition hover:bg-ink/5 min-[1440px]:hidden"
           >
             <Search className="size-5" />
-          </Link>
+          </button>
 
           <UserMenu />
 
@@ -136,14 +139,14 @@ export function Header({ categories }: { categories: CategoryItem[] }) {
             type="button"
             onClick={openCart}
             aria-label="سبد خرید"
-            className="group relative flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-ink ps-3.5 pe-4 text-sm font-bold text-white transition hover:bg-coral active:scale-95"
+            className="group relative flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-coral px-3 sm:px-4 text-sm font-bold text-white transition hover:bg-coral-dark active:scale-95"
           >
             <ShoppingBag className="size-5 transition-transform group-hover:-rotate-12" />
             <span className="hidden sm:inline">سبد خرید</span>
             <span
               className={cn(
-                "grid h-6 min-w-6 place-items-center rounded-full bg-coral px-1.5 text-xs font-extrabold text-white transition-transform group-hover:bg-milk group-hover:text-coral",
-                hydrated && count > 0 ? "scale-100" : "scale-0 -ms-8",
+                "absolute -end-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-milk px-1 ring-1 ring-border text-xs font-extrabold text-coral-dark transition-transform group-hover:bg-milk group-hover:text-coral",
+                hydrated && count > 0 ? "scale-100" : "scale-0",
               )}
             >
               {toFa(count)}
@@ -151,6 +154,14 @@ export function Header({ categories }: { categories: CategoryItem[] }) {
           </button>
         </div>
       </div>
+      {searchOpen && (
+        <Form action="/products" onSubmit={() => setSearchOpen(false)} onKeyDown={(e) => { if (e.key === "Escape") setSearchOpen(false); }}
+          className="container-x flex gap-2 bg-background py-3 shadow-sm min-[1440px]:hidden">
+          <input name="q" type="search" autoFocus maxLength={80} aria-label="جستجوی محصول" placeholder="نام محصول را بنویسید…"
+            className="h-11 min-w-0 flex-1 rounded-full border bg-milk px-4 text-sm outline-coral" />
+          <button className="rounded-full bg-coral px-5 text-sm font-bold text-white">جستجو</button>
+        </Form>
+      )}
     </header>
   );
 }
@@ -178,7 +189,7 @@ function MobileNav({ categories }: { categories: CategoryItem[] }) {
         <button
           type="button"
           aria-label="منو"
-          className="grid size-11 place-items-center rounded-full text-ink transition hover:bg-ink/5 lg:hidden"
+          className="grid size-11 place-items-center rounded-full text-ink transition hover:bg-ink/5 xl:hidden"
         >
           <Menu className="size-6" />
         </button>

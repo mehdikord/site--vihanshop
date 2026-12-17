@@ -17,6 +17,8 @@ import type { ShippingOption } from "@/lib/types";
 import { faDateTime } from "@/lib/format";
 import { formatNumber, formatPrice, toFa } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { paymentQuote, paymentTerms } from "@/lib/payment";
+import { InstallmentPayment } from "./installment-payment";
 import { CheckoutSteps } from "./steps";
 
 gsap.registerPlugin(useGSAP);
@@ -94,6 +96,8 @@ export function InvoiceView({ shippingOptions }: { shippingOptions: ShippingOpti
             فاکتور آن در حساب کاربری شما در دسترس است.
           </p>
 
+          {paid.paymentMethod === "snapppay" && <InstallmentPayment number={paid.number} />}
+
           <dl data-success-item className="mt-8 grid grid-cols-2 gap-3 text-start md:grid-cols-4">
             {[
               ["شماره سفارش", paid.number],
@@ -151,7 +155,7 @@ export function InvoiceView({ shippingOptions }: { shippingOptions: ShippingOpti
 
   const shipMethod = shippingOptions.find((m) => m.id === info.shipping);
   const shipping = shippingCost(shipMethod, summary.total, site.freeShippingThreshold);
-  const payable = summary.total + shipping;
+  const { cashDiscount, installmentFee, total: payable } = paymentQuote(summary.total, shipping, method, site);
 
   const pay = () => {
     if (!shipMethod) {
@@ -160,7 +164,7 @@ export function InvoiceView({ shippingOptions }: { shippingOptions: ShippingOpti
     }
     startPaying(async () => {
       const items = useCart.getState().items.map((i) => ({ id: i.id, qty: i.qty }));
-      const res = await placeOrderAction({ info, paymentMethod: method, items });
+      const res = await placeOrderAction({ info, paymentMethod: method, expectedTotal: payable, items });
       if (!res.ok) {
         if (res.errors?.auth) {
           toast.error(res.message);
@@ -172,7 +176,10 @@ export function InvoiceView({ shippingOptions }: { shippingOptions: ShippingOpti
           router.push("/checkout");
           return;
         }
-        if (res.data?.fresh) useCart.getState().sync(res.data.fresh, site.maxQtyPerItem);
+        if (res.data?.fresh) {
+          useCart.getState().sync(res.data.fresh, site.maxQtyPerItem);
+          router.refresh();
+        }
         toast.error(res.message);
         return;
       }
@@ -327,6 +334,12 @@ export function InvoiceView({ shippingOptions }: { shippingOptions: ShippingOpti
                   </div>
                 )}
                 <div className="flex justify-between">
+                  <dt className="text-muted-foreground">روش پرداخت</dt>
+                  <dd className="font-bold">{paymentMethodTitle(method)}</dd>
+                </div>
+                {cashDiscount > 0 && <div className="flex justify-between text-coral"><dt>تخفیف نقدی</dt><dd>{formatPrice(cashDiscount)}−</dd></div>}
+                {installmentFee > 0 && <div className="flex justify-between"><dt>کارمزد اسنپ‌پی</dt><dd>{formatPrice(installmentFee)}</dd></div>}
+                <div className="flex justify-between">
                   <dt className="text-muted-foreground">هزینه ارسال</dt>
                   <dd className="font-bold text-ink">{shipping === 0 ? "رایگان" : formatPrice(shipping)}</dd>
                 </div>
@@ -354,6 +367,7 @@ export function InvoiceView({ shippingOptions }: { shippingOptions: ShippingOpti
                   <button
                     key={m.id}
                     type="button"
+                    disabled={paying}
                     role="radio"
                     aria-checked={active}
                     onClick={() => setMethod(m.id)}
@@ -367,7 +381,8 @@ export function InvoiceView({ shippingOptions }: { shippingOptions: ShippingOpti
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-extrabold text-ink">{m.title}</span>
-                      <span className="block text-xs text-muted-foreground">{m.desc}</span>
+                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">{m.desc}</span>
+                      <span className="block text-xs leading-5 text-coral">{paymentTerms(m.id, site)}</span>
                     </span>
                     <span className={cn("grid size-6 shrink-0 place-items-center rounded-full border-2 transition", active ? "border-coral bg-coral text-white" : "border-ink/15 text-transparent")}>
                       <Check className="size-3.5" strokeWidth={3} />
@@ -377,7 +392,13 @@ export function InvoiceView({ shippingOptions }: { shippingOptions: ShippingOpti
               })}
             </div>
 
-            <div className="mt-5 flex items-end justify-between border-t-2 border-dashed border-border pt-5">
+            {method === "snapppay" && (
+              <p className="mt-4 rounded-xl bg-coral-soft p-3 text-xs leading-6 text-coral-dark">
+                هر قسط حدود {formatPrice(payable / 4)}. پس از بررسی فروشگاه، لینک پرداخت در جزئیات سفارش قرار می‌گیرد.
+                {site.whatsapp.url && " پس از ثبت می‌توانید لینک را از واتساپ هم درخواست کنید."}
+              </p>
+            )}
+            <div aria-live="polite" className="mt-5 flex items-end justify-between border-t-2 border-dashed border-border pt-5">
               <span className="text-sm font-extrabold text-ink">قابل پرداخت</span>
               <span className="text-2xl font-black text-ink">
                 {formatNumber(payable)} <span className="text-xs font-normal text-muted-foreground">تومان</span>

@@ -1,4 +1,5 @@
 import "server-only";
+import { productImageUrl } from "@/lib/media";
 import { toTehranInput } from "@/lib/format";
 import { db } from "@/lib/server/db";
 import { mediaRefSelect, toMediaRef } from "@/lib/server/media";
@@ -80,7 +81,7 @@ export async function loadProduct(id: bigint): Promise<ProductFormData | null> {
     brandId: p.brandId ? Number(p.brandId) : null,
     colorId: p.colorId ? Number(p.colorId) : null,
     materialId: p.materialId ? Number(p.materialId) : null,
-    images: p.images.map((i) => toMediaRef(i.media)),
+    images: p.images.map(({ media }) => ({ ...toMediaRef(media), url: productImageUrl(media.path) })),
     isNew: p.isNew,
     isBestseller: p.isBestseller,
     isDeal: p.isDeal,

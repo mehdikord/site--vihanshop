@@ -6,7 +6,7 @@ import { Pagination } from "@/components/admin/pagination";
 import { Badge, Card, EmptyState, LinkButton, PageHeader, Table, Td, Th, Thumb, Tr } from "@/components/admin/ui";
 import type { Prisma } from "@/generated/prisma/client";
 import { faRelative, formatNumber, toFa } from "@/lib/format";
-import { mediaUrl } from "@/lib/media";
+import { productImageUrl } from "@/lib/media";
 import { requireAdmin } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { idParam, oneOf, pageOf, param, searchText, type SearchParams } from "@/lib/server/list-params";
@@ -173,7 +173,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                 <Tr key={String(p.id)}>
                   <Td>
                     <div className="flex items-center gap-3">
-                      <Thumb src={mediaUrl(p.images[0]?.media.path)} />
+                      <Thumb src={productImageUrl(p.images[0]?.media.path)} />
                       <div className="min-w-0 max-w-72">
                         <Link href={`/admins/products/${p.id}`} className="line-clamp-1 font-extrabold text-ink hover:text-coral">
                           {p.name}

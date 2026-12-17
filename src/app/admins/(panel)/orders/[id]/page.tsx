@@ -8,6 +8,7 @@ import { orderStatusMeta, paymentMethodTitle, paymentStatusMeta } from "@/lib/or
 import { requireAdmin } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { idParam } from "@/lib/server/list-params";
+import { OrderAdjustments } from "@/components/checkout/order-adjustments";
 import { OrderControls } from "./order-controls";
 
 export const metadata: Metadata = { title: "جزئیات سفارش" };
@@ -89,12 +90,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 <dt className="text-muted-foreground">جمع کالاها</dt>
                 <dd className="font-bold">{formatNumber(order.subtotal)} تومان</dd>
               </div>
-              {order.discountTotal > 0 && (
-                <div className="flex justify-between text-coral">
-                  <dt>تخفیف</dt>
-                  <dd className="font-bold">{formatNumber(order.discountTotal)}− تومان</dd>
-                </div>
-              )}
+              <OrderAdjustments order={order} />
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">ارسال ({order.shippingTitle})</dt>
                 <dd className="font-bold">{order.shippingCost ? `${formatNumber(order.shippingCost)} تومان` : "رایگان"}</dd>
@@ -161,6 +157,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             id: Number(order.id),
             status: order.status,
             paymentStatus: order.paymentStatus,
+            paymentMethod: order.paymentMethod,
+            paymentLink: order.paymentLink ?? "",
             trackingCode: order.trackingCode ?? "",
             adminNote: order.adminNote ?? "",
           }}

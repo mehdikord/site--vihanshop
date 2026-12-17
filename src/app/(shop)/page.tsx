@@ -1,5 +1,4 @@
 import { Hero } from "@/components/home/hero";
-import { MarqueeBand } from "@/components/home/marquee-band";
 import { Categories } from "@/components/home/categories";
 import { Bestsellers } from "@/components/home/bestsellers";
 import { Deals } from "@/components/home/deals";
@@ -14,17 +13,16 @@ export default async function HomePage() {
     getCategories(),
     getBestsellers(10),
     getDeals(4),
-    getNewArrivals(6),
+    getNewArrivals(8),
     getTestimonials(),
   ]);
 
   return (
     <>
       <Hero />
-      <MarqueeBand />
       <Categories categories={categories} />
-      {bestsellers.length > 0 && <Bestsellers products={bestsellers} />}
       <Deals products={deals} />
+      {bestsellers.length > 0 && <Bestsellers products={bestsellers} />}
       {newArrivals.length > 0 && <NewArrivals products={newArrivals} />}
       <Features />
       <Testimonials testimonials={testimonials} />

@@ -38,7 +38,7 @@ export function ProductCard({
       <div className="relative">
         <Link
           href={`/products/${product.slug}`}
-          className="relative block aspect-[4/5] overflow-hidden rounded-[1.75rem] bg-muted"
+          className="relative block aspect-square overflow-hidden rounded-2xl bg-muted"
           aria-label={product.name}
         >
           {product.images[0] && <Image
@@ -48,7 +48,7 @@ export function ProductCard({
             priority={priority}
             sizes="(min-width: 1280px) 310px, (min-width: 768px) 33vw, 50vw"
             className={cn(
-              "object-cover transition duration-700 ease-out group-hover/card:scale-[1.06]",
+              "object-contain transition duration-700 ease-out group-hover/card:scale-[1.06]",
               soldOut && "opacity-60 grayscale",
             )}
           />}
@@ -58,7 +58,7 @@ export function ProductCard({
             fill
             loading="lazy"
             sizes="(min-width: 1280px) 310px, 33vw"
-            className="hidden object-cover opacity-0 transition-opacity duration-500 group-hover/card:opacity-100 md:block"
+            className="hidden object-contain opacity-0 transition-opacity duration-500 group-hover/card:opacity-100 md:block"
           />}
           <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover/card:opacity-100" />
 

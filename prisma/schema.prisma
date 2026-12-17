@@ -496,7 +496,11 @@ model Order {
   subtotal         Int           @db.UnsignedInt
   discountTotal    Int           @default(0) @map("discount_total") @db.UnsignedInt
   shippingCost     Int           @default(0) @map("shipping_cost") @db.UnsignedInt
-  /// payable amount (subtotal - discount + shipping)
+  /// Included in discountTotal, stored separately for the invoice breakdown.
+  cashDiscount     Int           @default(0) @map("cash_discount") @db.UnsignedInt
+  installmentFee   Int           @default(0) @map("installment_fee") @db.UnsignedInt
+  paymentLink      String?       @map("payment_link") @db.VarChar(1024)
+  /// payable amount (subtotal - discount + installment fee + shipping)
   total            Int           @db.UnsignedInt
   paymentMethod    PaymentMethod @map("payment_method")
   paymentStatus    PaymentStatus @default(unpaid) @map("payment_status")

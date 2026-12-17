@@ -76,7 +76,7 @@ function AddressCard({ address: a, onEdit, onDelete }: { address: AddressItem; o
     <li
       className={cn(
         "relative flex flex-col rounded-[1.5rem] border bg-milk p-5 transition",
-        a.isDefault ? "border-coral/50 shadow-[0_18px_40px_-30px_rgba(244,80,44,0.7)]" : "border-border/80",
+        a.isDefault ? "border-coral/50 shadow-[0_18px_40px_-30px_rgba(80,114,89,0.7)]" : "border-border/80",
       )}
     >
       <div className="flex items-start justify-between gap-3">

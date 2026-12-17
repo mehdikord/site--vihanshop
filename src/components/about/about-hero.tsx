@@ -10,10 +10,10 @@ import { Sparkles } from "lucide-react";
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 const arches = [
-  { src: "/images/products/decor-08.webp", alt: "ست دکوری مینیمال", className: "mt-16 md:mt-28", speed: -60 },
-  { src: "/images/products/tea-05.webp", alt: "قوری مشکی و فنجان چای", className: "", speed: 40 },
-  { src: "/images/products/ceramic-05.webp", alt: "ظروف سرامیکی لعابی", className: "mt-10 md:mt-20", speed: -30 },
-  { src: "/images/products/wood-02.webp", alt: "ست چوبی سرو", className: "mt-24 max-md:hidden md:mt-40", speed: 70 },
+  { src: "/categories/images/home-accessories.webp", alt: "اکسسوری منزل", className: "mt-16 md:mt-28", speed: -60 },
+  { src: "/categories/images/drinkware.webp", alt: "ملزومات نوشیدنی", className: "", speed: 40 },
+  { src: "/categories/images/dinnerware.webp", alt: "ظروف سرامیکی لعابی", className: "mt-10 md:mt-20", speed: -30 },
+  { src: "/categories/images/serving-ware.webp", alt: "ست چوبی سرو", className: "mt-24 max-md:hidden md:mt-40", speed: 70 },
 ];
 
 export function AboutHero() {

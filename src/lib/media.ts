@@ -75,6 +75,12 @@ export function mediaUrl(path: string | null | undefined): string {
   return `/${path}`;
 }
 
+/** The original download stays available from the media library. */
+export function productImageUrl(path: string | null | undefined) {
+  const match = path?.match(/^products\/images\/(black-matte-ceramic-set-01|cream-ceramic-set-01|double-glass-teapot-01)\.webp$/);
+  return match ? `/api/product-photo/${match[1]}` : mediaUrl(path);
+}
+
 /** Turns arbitrary text into a url segment ("My Folder 2" -> "my-folder-2"). Non-latin text yields "". */
 export function slugifySegment(input: string, max = 60): string {
   return input

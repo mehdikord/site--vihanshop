@@ -13,7 +13,7 @@ export const buttonClass = cva(
   {
     variants: {
       variant: {
-        primary: "bg-coral text-white shadow-[0_8px_20px_-10px_rgba(244,80,44,0.7)] hover:bg-coral-dark",
+        primary: "bg-coral text-white shadow-[0_8px_20px_-10px_rgba(80,114,89,0.7)] hover:bg-coral-dark",
         dark: "bg-ink text-white hover:bg-ink-soft",
         outline: "border border-border bg-milk text-ink hover:border-ink/25 hover:bg-white",
         ghost: "text-ink/70 hover:bg-ink/5 hover:text-ink",

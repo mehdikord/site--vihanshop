@@ -40,12 +40,16 @@ export const settingSchemas = {
   social: z.object({
     instagram: text(60).regex(/^[A-Za-z0-9._]*$/, "فقط نام کاربری (بدون @) وارد کنید"),
     telegram: text(60).regex(/^[A-Za-z0-9_]*$/, "فقط نام کاربری (بدون @) وارد کنید"),
-    whatsapp: optionalPhone,
+    whatsapp: z.string().trim().regex(/^(09\d{9})?$/, "شماره موبایل واتساپ را با ۰۹ وارد کنید")
+      .refine((value) => value !== "09110000000", "شماره نمونه را با شماره واقعی فروشگاه جایگزین کنید"),
   }),
   shop: z.object({
     freeShippingThreshold: int(0, 1_000_000_000),
     lowStockThreshold: int(0, 1000),
     maxQtyPerItem: int(1, 50),
+    pricingPolicy: z.enum(["standard", "cashDiscount", "installmentFee"]),
+    cashDiscountPercent: int(1, 99),
+    installmentFeePercent: int(1, 100),
   }),
 } as const;
 
@@ -73,13 +77,18 @@ export const defaultSettings: Settings = {
       { days: "جمعه‌ها", time: "۵ عصر تا ۱۰ شب" },
     ],
   },
-  social: { instagram: "Vihanshopcom", telegram: "vihanshopcom", whatsapp: "09110000000" },
-  shop: { freeShippingThreshold: 1_500_000, lowStockThreshold: 3, maxQtyPerItem: 10 },
+  social: { instagram: "Vihanshopcom", telegram: "vihanshopcom", whatsapp: "" },
+  shop: {
+    freeShippingThreshold: 1_500_000, lowStockThreshold: 3, maxQtyPerItem: 10,
+    pricingPolicy: "standard", cashDiscountPercent: 10, installmentFeePercent: 15,
+  },
 };
 
 /** Merges a stored JSON value with defaults, dropping anything invalid. */
 export function readGroup<K extends SettingGroup>(group: K, value: unknown): Settings[K] {
   const merged = { ...defaultSettings[group], ...(value && typeof value === "object" ? value : {}) };
+  // Older installations stored a dummy WhatsApp number in the seed data.
+  if (group === "social" && "whatsapp" in merged && merged.whatsapp === "09110000000") merged.whatsapp = "";
   const parsed = settingSchemas[group].safeParse(merged);
   return (parsed.success ? parsed.data : defaultSettings[group]) as Settings[K];
 }
@@ -113,9 +122,7 @@ export function toSiteInfo(s: Settings) {
     email: s.contact.email,
     address: { city: s.contact.city, line: s.contact.address, lat: s.contact.lat, lng: s.contact.lng },
     hours: s.contact.hours,
-    freeShippingThreshold: s.shop.freeShippingThreshold,
-    lowStockThreshold: s.shop.lowStockThreshold,
-    maxQtyPerItem: s.shop.maxQtyPerItem,
+    ...s.shop,
   };
 }
 

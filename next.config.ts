@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  outputFileTracingIncludes: { "/api/product-photo/*": ["./src/assets/product-masks/*.png"] },
   turbopack: {
     rules: {
       "*.css": {

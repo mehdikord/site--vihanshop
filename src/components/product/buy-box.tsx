@@ -8,6 +8,7 @@ import { toCartProduct, type Product } from "@/lib/types";
 import { MAX_QTY_PER_ITEM, useCart, useWishlist } from "@/lib/store";
 import { useSite } from "@/components/site-provider";
 import { formatNumber, formatPrice, toFa } from "@/lib/format";
+import { paymentTerms } from "@/lib/payment";
 import { cn } from "@/lib/utils";
 import { Countdown } from "@/components/shared/countdown";
 import { Price, Stars } from "./price";
@@ -101,13 +102,19 @@ export function BuyBox({ product }: { product: Product }) {
               </p>
             )}
           </div>
-          {product.isDeal && !soldOut && (
+          {product.isDeal && product.dealEndsAt && !soldOut && (
             <div className="flex flex-col items-end gap-1.5">
               <span className="text-[0.7rem] font-bold text-coral">پایان پیشنهاد شگفت‌انگیز</span>
-              <Countdown variant="compact" deadline={product.dealEndsAt} />
+              <Countdown deadline={product.dealEndsAt} />
             </div>
           )}
         </div>
+        {!soldOut && (
+          <Link href="/#installments" className="mt-4 block rounded-xl bg-coral-soft p-3 text-xs leading-6 text-coral-dark hover:underline">
+            اسنپ‌پی: {paymentTerms("snapppay", site)}
+            {site.pricingPolicy === "cashDiscount" && ` · ${paymentTerms("card", site)}`}
+          </Link>
+        )}
 
         <div className="relative mt-5 flex flex-wrap items-center gap-4 border-t border-dashed border-border pt-5 text-sm">
           {product.color && (

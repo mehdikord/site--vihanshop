@@ -46,7 +46,7 @@ const schema = z
   })
   .superRefine((v, ctx) => {
     if (v.isDeal && v.discountPercent <= 0) ctx.addIssue({ code: "custom", path: ["discountPercent"], message: "برای پیشنهاد شگفت‌انگیز، درصد تخفیف را وارد کنید" });
-    if (v.status === "published" && v.price <= 0) ctx.addIssue({ code: "custom", path: ["price"], message: "قیمت محصول منتشرشده باید بیشتر از صفر باشد" });
+    if (v.status === "published" && finalPrice(v.price, v.discountPercent) <= 0) ctx.addIssue({ code: "custom", path: ["price"], message: "قیمت نهایی محصول منتشرشده باید بیشتر از صفر باشد" });
   });
 
 export type ProductInput = z.input<typeof schema>;
@@ -117,9 +117,9 @@ export async function saveProductAction(input: ProductInput) {
 export async function setProductStatusAction(id: number, status: "draft" | "published") {
   return adminAction(async () => {
     if (status === "published") {
-      const p = await db.product.findUnique({ where: { id: BigInt(id) }, select: { price: true, _count: { select: { images: true } } } });
+      const p = await db.product.findUnique({ where: { id: BigInt(id) }, select: { finalPrice: true, _count: { select: { images: true } } } });
       if (!p) return fail("محصول پیدا نشد");
-      if (!p._count.images || p.price <= 0) return fail("برای انتشار، محصول باید قیمت و حداقل یک تصویر داشته باشد");
+      if (!p._count.images || p.finalPrice <= 0) return fail("برای انتشار، محصول باید قیمت و حداقل یک تصویر داشته باشد");
     }
     await db.product.update({ where: { id: BigInt(id) }, data: { status: status === "published" ? "published" : "draft" } });
     invalidate("catalog");

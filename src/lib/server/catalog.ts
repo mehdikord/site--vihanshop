@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import type { Prisma } from "@/generated/prisma/client";
 import { TAGS } from "@/lib/cache-tags";
 import { faDate } from "@/lib/format";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, productImageUrl } from "@/lib/media";
 import type { CategoryItem, CartProduct, Product, ProductSummary, Review, ShippingOption, Testimonial } from "@/lib/types";
 import { db, dbOrEmpty } from "./db";
 import { sanitizeRichText } from "./html";
@@ -52,7 +52,7 @@ function toSummary(row: SummaryRow): ProductSummary {
     // an expired deal no longer shows its discount badge as a "deal", but the discount itself stays
     discount: row.discountPercent,
     finalPrice: row.finalPrice,
-    images: row.images.map((i) => mediaUrl(i.media.path)),
+    images: row.images.map((i) => productImageUrl(i.media.path)),
     material: row.material?.name ?? "",
     color: row.color ? { name: row.color.name, hex: row.color.hex } : null,
     short: row.shortDescription ?? "",
@@ -68,7 +68,7 @@ function toSummary(row: SummaryRow): ProductSummary {
   };
 }
 
-const published = { status: "published", category: { isActive: true } } satisfies Prisma.ProductWhereInput;
+const published = { status: "published", finalPrice: { gt: 0 }, category: { isActive: true } } satisfies Prisma.ProductWhereInput;
 
 /* ------------------------------------------------------------------ */
 /* Categories                                                          */
@@ -80,7 +80,7 @@ export async function getCategories(): Promise<CategoryItem[]> {
   cacheLife("hours");
 
   // top-level categories with their sub categories; counts include the whole subtree
-  const countSelect = { _count: { select: { products: { where: { status: "published" } } } } } satisfies Prisma.CategorySelect;
+  const countSelect = { _count: { select: { products: { where: published } } } } satisfies Prisma.CategorySelect;
 
   const rows = await (async () => {
     try {
@@ -165,7 +165,7 @@ export async function getDeals(limit = 4): Promise<ProductSummary[]> {
   const rows = await (async () => {
     try {
       return await db.product.findMany({
-        where: { ...published, isDeal: true, stock: { gt: 0 }, OR: [{ dealEndsAt: null }, { dealEndsAt: { gt: now } }] },
+        where: { ...published, isDeal: true, discountPercent: { gt: 0 }, stock: { gt: 0 }, OR: [{ dealEndsAt: null }, { dealEndsAt: { gt: now } }] },
         orderBy: { discountPercent: "desc" },
         take: limit,
         select: summarySelect,

@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { AddressItem } from "@/lib/account";
-import { mediaUrl } from "@/lib/media";
+import { productImageUrl } from "@/lib/media";
 import type { OrderStatus, PaymentStatus } from "@/lib/order-meta";
 import type { ProductSummary } from "@/lib/types";
 import { getProductsByIds } from "./catalog";
@@ -98,6 +98,9 @@ export type OrderDetail = OrderCardData & {
   note: string | null;
   subtotal: number;
   discountTotal: number;
+  cashDiscount: number;
+  installmentFee: number;
+  paymentLink: string | null;
   shippingCost: number;
   paymentMethod: string;
   items: {
@@ -135,6 +138,9 @@ export async function getOrderDetail(userId: number, number: string): Promise<Or
     note: o.note,
     subtotal: o.subtotal,
     discountTotal: o.discountTotal,
+    cashDiscount: o.cashDiscount,
+    installmentFee: o.installmentFee,
+    paymentLink: o.paymentLink,
     shippingCost: o.shippingCost,
     paymentMethod: o.paymentMethod,
     items: o.items.map((i) => ({
@@ -267,7 +273,7 @@ export async function getMyReviews(userId: number): Promise<MyReview[]> {
     adminReply: r.adminReply,
     createdAt: r.createdAt.toISOString(),
     verified: r.isVerifiedBuyer,
-    product: { name: r.product.name, slug: r.product.slug, image: r.product.images[0] ? mediaUrl(r.product.images[0].media.path) : null },
+    product: { name: r.product.name, slug: r.product.slug, image: r.product.images[0] ? productImageUrl(r.product.images[0].media.path) : null },
   }));
 }
 

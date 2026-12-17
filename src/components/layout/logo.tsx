@@ -4,10 +4,10 @@ import { cn } from "@/lib/utils";
 // the shop's own logo mark (white, transparent) — source: public/images/brand/vihan-logo-original.jpg
 import logoMark from "../../../public/images/brand/logo-mark-white.png";
 
-/** The Vihan mark on its brand mint tile. Size it with `size-*` classes. */
+/** The Vihan mark on its sage tile. Size it with `size-*` classes. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={cn("grid size-10 shrink-0 place-items-center rounded-[31%] bg-brand", className)}>
+    <span aria-hidden="true" className={cn("grid size-8 sm:size-10 shrink-0 place-items-center rounded-[31%] bg-brand", className)}>
       <Image src={logoMark} alt="" className="size-[64%] select-none" draggable={false} priority />
     </span>
   );
@@ -15,15 +15,15 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ className, light = false }: { className?: string; light?: boolean }) {
   return (
-    <Link href="/" className={cn("group flex shrink-0 items-center gap-2.5 whitespace-nowrap", className)} aria-label="ویهان شاپ - صفحه اصلی">
+    <Link href="/" className={cn("group flex shrink-0 items-center gap-1.5 sm:gap-2.5 whitespace-nowrap", className)} aria-label="ویهان شاپ - صفحه اصلی">
       <LogoMark className="transition-transform duration-500 group-hover:-rotate-12" />
       <span className="flex flex-col leading-none">
-        <span className={cn("font-display text-[1.7rem] leading-[1.1]", light ? "text-white" : "text-ink")}>
+        <span className={cn("font-display text-[1.4rem] sm:text-[1.7rem] leading-[1.1]", light ? "text-white" : "text-ink")}>
           ویهان<span className={light ? "text-brand" : "text-brand-ink"}> شاپ</span>
         </span>
         <span
           dir="ltr"
-          className={cn("text-[0.58rem] font-semibold tracking-[0.42em]", light ? "text-white/60" : "text-muted-foreground")}
+          className={cn("text-[0.58rem] font-semibold tracking-[0.25em] sm:tracking-[0.42em]", light ? "text-white/60" : "text-muted-foreground")}
         >
           VIHAN SHOP
         </span>

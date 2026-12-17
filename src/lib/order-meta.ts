@@ -24,8 +24,8 @@ export const paymentStatusMeta: Record<PaymentStatus, { label: string; tone: Ton
 };
 
 export const paymentMethods: { id: PaymentMethodId; title: string; desc: string }[] = [
-  { id: "online", title: "پرداخت اینترنتی", desc: "درگاه امن بانکی با تمام کارت‌های شتاب" },
-  { id: "snapppay", title: "پرداخت قسطی اسنپ‌پی", desc: "در ۴ قسط، بدون کارمزد" },
+  { id: "online", title: "پرداخت اینترنتی", desc: "هماهنگی پرداخت پس از ثبت سفارش" },
+  { id: "snapppay", title: "پرداخت قسطی اسنپ‌پی", desc: "دریافت لینک پرداخت پس از ثبت سفارش" },
   { id: "card", title: "کارت به کارت", desc: "ارسال رسید پس از ثبت سفارش" },
 ];
 

@@ -48,82 +48,61 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 
-  /* Vihan brand palette: orange + milk + cream + warm dark */
-  --color-coral: #f4502c;
-  --color-coral-dark: #d63d1c;
-  --color-coral-soft: #ffe3d5;
-  --color-apricot: #ff9a6c;
-  --color-ink: #1f1915;
-  --color-ink-soft: #3a302a;
-  --color-cream: #fff9f1;
-  --color-sand: #f6e9d8;
+  /* Vihan brand palette: sage, milk, cream and forest (legacy token names are also stored in the database) */
+  --color-coral: #507259;
+  --color-coral-dark: #34523e;
+  --color-coral-soft: #e0ebdf;
+  --color-apricot: #aec8a7;
+  --color-ink: #203329;
+  --color-ink-soft: #31493b;
+  --color-cream: #fcfbf7;
+  --color-sand: #f3eddf;
   --color-milk: #fffdfa;
-  /* logo colours (taken from the shop's logo file) */
-  --color-brand: #6fc8b6;
-  /* darker mint for text on cream (AA for large text) */
-  --color-brand-ink: #2a8574;
+  /* Sage logo tile and wordmark */
+  --color-brand: #87a78b;
+  --color-brand-ink: #45684d;
 
   --animate-marquee: marquee var(--marquee-duration, 45s) linear infinite;
   --animate-marquee-reverse: marquee-reverse var(--marquee-duration, 45s) linear infinite;
   --animate-floaty: floaty 6s ease-in-out infinite;
   --animate-spin-slow: spin 18s linear infinite;
-  --animate-wall-up: wall-up var(--wall-duration, 46s) linear infinite;
-  --animate-wall-down: wall-down var(--wall-duration, 46s) linear infinite;
   --animate-glow: glow-drift 14s ease-in-out infinite;
 }
 
 :root {
-  --background: #fff9f1;
-  --foreground: #1f1915;
+  --background: #fcfbf7;
+  --foreground: #203329;
   --card: #fffdfa;
-  --card-foreground: #1f1915;
+  --card-foreground: #203329;
   --popover: #fffdfa;
-  --popover-foreground: #1f1915;
-  --primary: #f4502c;
+  --popover-foreground: #203329;
+  --primary: #507259;
   --primary-foreground: #fffdfa;
-  --secondary: #f6e9d8;
-  --secondary-foreground: #1f1915;
-  --muted: #f9efe2;
-  --muted-foreground: #7b6f66;
-  --accent: #f6e9d8;
-  --accent-foreground: #1f1915;
+  --secondary: #f3eddf;
+  --secondary-foreground: #203329;
+  --muted: #f8f2e7;
+  --muted-foreground: #616c60;
+  --accent: #f3eddf;
+  --accent-foreground: #203329;
   --destructive: #c8321a;
-  --border: #f0e2d0;
-  --input: #e8d7c2;
-  --ring: #f4502c;
-  --chart-1: #f4502c;
-  --chart-2: #1f1915;
-  --chart-3: #ff9a6c;
-  --chart-4: #f6e9d8;
-  --chart-5: #ffe3d5;
+  --border: #e1e6dc;
+  --input: #cbd7c9;
+  --ring: #507259;
+  --chart-1: #507259;
+  --chart-2: #203329;
+  --chart-3: #aec8a7;
+  --chart-4: #f3eddf;
+  --chart-5: #e0ebdf;
   --radius: 1rem;
   --header-h: 6.75rem;
-  --sidebar: #fff9f1;
-  --sidebar-foreground: #1f1915;
-  --sidebar-primary: #f4502c;
+  --sidebar: #fcfbf7;
+  --sidebar-foreground: #203329;
+  --sidebar-primary: #507259;
   --sidebar-primary-foreground: #fffdfa;
-  --sidebar-accent: #f6e9d8;
-  --sidebar-accent-foreground: #1f1915;
-  --sidebar-border: #f0e2d0;
-  --sidebar-ring: #f4502c;
-}
-
-@keyframes wall-up {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-25%);
-  }
-}
-
-@keyframes wall-down {
-  from {
-    transform: translateY(-25%);
-  }
-  to {
-    transform: translateY(0);
-  }
+  --sidebar-accent: #f3eddf;
+  --sidebar-accent-foreground: #203329;
+  --sidebar-border: #e1e6dc;
+  --sidebar-ring: #507259;
 }
 
 @keyframes glow-drift {
@@ -223,7 +202,7 @@
     cursor: pointer;
   }
   ::selection {
-    background: #f4502c;
+    background: #507259;
     color: #fff;
   }
   h1,
@@ -270,7 +249,7 @@
 
 /* ---------- store map (Leaflet) ---------- */
 .vihan-map.leaflet-container {
-  background: #f6e9d8;
+  background: #f3eddf;
   font-family: inherit;
 }
 /* tint the OpenStreetMap tiles into the warm cream / ink palette */
@@ -289,7 +268,7 @@
   height: 2.75rem;
   border: 0;
   background: #fffdfa;
-  color: #1f1915;
+  color: #203329;
   font-size: 1.25rem;
   line-height: 2.75rem;
   transition:
@@ -297,7 +276,7 @@
     color 0.2s;
 }
 .vihan-map .leaflet-control-zoom a:hover {
-  background: #f4502c;
+  background: #507259;
   color: #fff;
 }
 .vihan-map .leaflet-control-attribution {
@@ -315,8 +294,8 @@
   inset: 0;
   border: 4px solid #fffdfa;
   border-radius: 50% 50% 50% 0;
-  background: #f4502c;
-  box-shadow: 0 14px 26px -8px rgba(244, 80, 44, 0.75);
+  background: #507259;
+  box-shadow: 0 14px 26px -8px rgba(80, 114, 89, 0.75);
   transform: rotate(-45deg);
   animation: pin-bob 2.4s ease-in-out infinite;
 }
@@ -335,7 +314,7 @@
   height: 22px;
   margin-left: -11px;
   border-radius: 50%;
-  background: rgba(244, 80, 44, 0.45);
+  background: rgba(80, 114, 89, 0.45);
   animation: pin-pulse 2.4s ease-out infinite;
 }
 .vihan-pin-pulse-2 {
@@ -472,7 +451,7 @@
   .rich-content pre {
     background: var(--color-ink);
     border-radius: 1.25rem;
-    color: #f6e9d8;
+    color: #f3eddf;
     direction: ltr;
     overflow-x: auto;
     padding: 1em 1.25em;

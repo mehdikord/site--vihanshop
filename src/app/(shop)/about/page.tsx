@@ -23,7 +23,7 @@ const values = [
 
 const stats = [
   { to: 32, suffix: " هزار+", label: "همراه در اینستاگرام" },
-  { to: 8, suffix: "", label: "دسته‌بندی محصول" },
+  { to: 7, suffix: "", label: "دسته‌بندی محصول" },
   { to: 31, suffix: "", label: "استان تحت پوشش ارسال" },
   { to: 7, suffix: " روز", label: "پشتیبانی در هفته" },
 ];
@@ -59,11 +59,11 @@ export default async function AboutPage() {
           <AnimatedContent distance={60} duration={1} threshold={0.15}>
             <div className="relative">
               <div className="relative aspect-[4/4.2] overflow-hidden rounded-[2rem] bg-sand md:rounded-[2.75rem]">
-                <Image src="/images/banners/kitchen.webp" alt="آشپزخانه‌ای گرم با ظروف آویز" fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
+                <Image src="/categories/images/serving-ware.webp" alt="قفسه ظروف پذیرایی فروشگاه" fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
               </div>
               <div className="absolute -bottom-6 -start-3 w-40 rotate-6 overflow-hidden rounded-[1.75rem] border-[6px] border-cream shadow-2xl shadow-ink/25 md:w-56 lg:-start-10">
                 <div className="relative aspect-square">
-                  <Image src="/images/products/mug-02.webp" alt="ماگ‌های دست‌ساز" fill sizes="224px" className="object-cover" />
+                  <Image src="/categories/images/drinkware.webp" alt="ملزومات نوشیدنی" fill sizes="224px" className="object-cover" />
                 </div>
               </div>
               <span className="absolute -end-3 top-8 grid size-24 -rotate-12 place-items-center rounded-full bg-coral text-center text-xs font-black leading-5 text-white shadow-xl shadow-coral/30 md:size-32 lg:-end-8 md:text-sm md:leading-6">

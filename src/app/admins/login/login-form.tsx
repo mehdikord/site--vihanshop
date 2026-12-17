@@ -70,7 +70,7 @@ export function LoginForm({ next }: { next: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral text-[0.95rem] font-extrabold text-white shadow-[0_14px_30px_-14px_rgba(244,80,44,0.8)] transition hover:bg-coral-dark disabled:opacity-70"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-coral text-[0.95rem] font-extrabold text-white shadow-[0_14px_30px_-14px_rgba(80,114,89,0.8)] transition hover:bg-coral-dark disabled:opacity-70"
       >
         {pending ? <Loader2 className="size-5 animate-spin" /> : <LogIn className="size-5" />}
         ورود به پنل

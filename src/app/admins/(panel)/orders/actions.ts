@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { canPayInInstallments, validSnappPayLink } from "@/lib/payment";
 import { ORDER_STATUSES, PAYMENT_STATUSES } from "@/lib/order-meta";
 import { adminAction, fail, invalidate, ok, validate } from "@/lib/server/action";
 import { db } from "@/lib/server/db";
@@ -11,6 +12,9 @@ const schema = z.object({
   id: z.coerce.number().int().positive(),
   status: z.enum(ORDER_STATUSES),
   paymentStatus: z.enum(PAYMENT_STATUSES),
+  paymentLink: z.string().trim().max(1024, "لینک بیش از حد طولانی است").refine(
+    (link) => !link || validSnappPayLink(link), "لینک امن و اختصاصی پرداخت از دامنه snapppay.ir را وارد کنید",
+  ),
   trackingCode: zOptionalText(60, "کد رهگیری"),
   adminNote: zOptionalText(5000, "یادداشت"),
 });
@@ -47,16 +51,18 @@ export async function updateOrderAction(input: z.input<typeof schema>) {
         stockChanged = true;
       }
 
-      await tx.order.update({
-        where: { id: order.id },
+      const updated = await tx.order.updateMany({
+        where: { id: order.id, status: order.status, paymentStatus: order.paymentStatus, paymentLink: order.paymentLink },
         data: {
           status: d.status,
           paymentStatus: d.paymentStatus,
+          paymentLink: canPayInInstallments({ ...d, paymentMethod: order.paymentMethod }) ? d.paymentLink || null : null,
           trackingCode: d.trackingCode,
           adminNote: d.adminNote,
           paidAt: d.paymentStatus === "paid" ? (order.paidAt ?? new Date()) : d.paymentStatus === "unpaid" ? null : order.paidAt,
         },
       });
+      if (!updated.count) throw new UserError("وضعیت سفارش تغییر کرده است. صفحه را تازه و دوباره بررسی کنید.");
       return stockChanged;
     });
 

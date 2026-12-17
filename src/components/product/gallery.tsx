@@ -53,7 +53,7 @@ export function Gallery({
               selected === i ? "outline-3 outline-coral" : "opacity-60 hover:opacity-100",
             )}
           >
-            <Image src={src} alt="" fill sizes="96px" className="object-cover" />
+            <Image src={src} alt="" fill sizes="96px" className="object-contain" />
           </button>
         ))}
       </div>
@@ -78,7 +78,7 @@ export function Gallery({
                   fill
                   priority={i === 0}
                   sizes="(min-width: 1024px) 46vw, 100vw"
-                  className="object-cover transition-transform duration-500 ease-out md:hover:scale-[1.7]"
+                  className="object-contain transition-transform duration-500 ease-out md:hover:scale-[1.7]"
                   style={{ transformOrigin: origin }}
                 />
               </div>

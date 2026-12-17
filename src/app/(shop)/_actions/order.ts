@@ -5,7 +5,8 @@ import { Prisma } from "@/generated/prisma/client";
 import type { ActionResult } from "@/lib/action-result";
 import { TAGS } from "@/lib/cache-tags";
 import { fieldErrors, placeOrderSchema, type PlaceOrderInput } from "@/lib/checkout";
-import { mediaUrl } from "@/lib/media";
+import { paymentQuote } from "@/lib/payment";
+import { productImageUrl } from "@/lib/media";
 import { db } from "@/lib/server/db";
 import { getCartProducts } from "@/lib/server/catalog";
 import { getSiteInfo } from "@/lib/server/settings";
@@ -93,22 +94,24 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
 
         const lines = products.map((p) => {
           const qty = quantities.get(Number(p.id)) ?? 0;
-          if (qty > p.stock || qty > site.maxQtyPerItem) throw new StockError();
+          if (p.finalPrice <= 0 || qty > p.stock || qty > site.maxQtyPerItem) throw new StockError();
           return { p, qty };
         });
-
-        // reserve stock atomically; the conditional update fails if someone bought the last items meanwhile
-        for (const { p, qty } of lines) {
-          const res = await tx.product.updateMany({
-            where: { id: p.id, stock: { gte: qty } },
-            data: { stock: { decrement: qty }, soldCount: { increment: qty } },
-          });
-          if (res.count !== 1) throw new StockError();
-        }
 
         const subtotal = lines.reduce((s, { p, qty }) => s + p.price * qty, 0);
         const goods = lines.reduce((s, { p, qty }) => s + p.finalPrice * qty, 0);
         const shippingCost = site.freeShippingThreshold > 0 && goods >= site.freeShippingThreshold ? 0 : method.price;
+        const { cashDiscount, installmentFee, total } = paymentQuote(goods, shippingCost, paymentMethod, site);
+        if (total !== parsed.data.expectedTotal) throw new StockError();
+
+        // reserve stock atomically; the conditional update fails if someone bought the last items meanwhile
+        for (const { p, qty } of lines) {
+          const res = await tx.product.updateMany({
+            where: { id: p.id, status: "published", finalPrice: p.finalPrice, stock: { gte: qty } },
+            data: { stock: { decrement: qty }, soldCount: { increment: qty } },
+          });
+          if (res.count !== 1) throw new StockError();
+        }
 
         const data = {
           userId: BigInt(user.id),
@@ -124,9 +127,11 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
           note: info.note || null,
           shippingTitle: method.title,
           subtotal,
-          discountTotal: subtotal - goods,
+          discountTotal: subtotal - goods + cashDiscount,
+          cashDiscount,
+          installmentFee,
           shippingCost,
-          total: goods + shippingCost,
+          total,
           paymentMethod,
           ipAddress: ip,
           items: {
@@ -134,7 +139,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
               productId: p.id,
               productName: p.name,
               productSlug: p.slug,
-              productImage: p.images[0] ? mediaUrl(p.images[0].media.path) : null,
+              productImage: p.images[0] ? productImageUrl(p.images[0].media.path) : null,
               unitPrice: p.price,
               discountPercent: p.discountPercent,
               unitFinalPrice: p.finalPrice,
@@ -182,7 +187,7 @@ export async function placeOrderAction(input: PlaceOrderInput): Promise<ActionRe
       const fresh = await getCartProducts([...quantities.keys()]);
       return {
         ok: false,
-        message: "موجودی یا قیمت برخی کالاهای سبد شما تغییر کرده است. سبد به‌روزرسانی شد؛ لطفاً دوباره بررسی کنید.",
+        message: "موجودی یا مبلغ سفارش تغییر کرده است. لطفاً فاکتور را دوباره بررسی کنید.",
         data: { fresh },
       };
     }
