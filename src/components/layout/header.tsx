@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import Form from "next/form";
-import { ChevronDown, Menu, Search, ShoppingBag, Sparkles, Truck, User } from "lucide-react";
+import { Menu, Search, ShoppingBag, Sparkles, Truck, User } from "lucide-react";
+import { CategoryMegaMenu, MobileCategories } from "./category-menu";
 import { UserMenu } from "./user-menu";
 import { useAuth, useCart } from "@/lib/store";
 import type { CategoryItem } from "@/lib/types";
@@ -64,7 +64,7 @@ export function Header({ categories }: { categories: CategoryItem[] }) {
       </div>
 
       <div className="container-x flex h-[4.5rem] items-center gap-1 sm:gap-3 lg:gap-4">
-        <MobileNav categories={categories} />
+        <MobileNav categories={categories} onOpen={() => setSearchOpen(false)} />
         <Logo />
 
         <nav className="hidden items-center gap-1 xl:flex" aria-label="ناوبری اصلی">
@@ -72,40 +72,7 @@ export function Header({ categories }: { categories: CategoryItem[] }) {
             <NavLink key={l.href} {...l} />
           ))}
 
-          {/* categories mega menu */}
-          <div className="group/mega">
-            <button
-              type="button"
-              className="flex h-10 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-semibold text-ink/80 transition hover:bg-ink/5 hover:text-ink"
-            >
-              دسته‌بندی‌ها
-              <ChevronDown className="size-4 transition-transform duration-300 group-hover/mega:rotate-180" />
-            </button>
-            <div className="invisible absolute inset-x-0 top-full z-10 translate-y-2 opacity-0 transition-all duration-300 group-focus-within/mega:visible group-focus-within/mega:translate-y-0 group-focus-within/mega:opacity-100 group-hover/mega:visible group-hover/mega:translate-y-0 group-hover/mega:opacity-100">
-              <div className="container-x pt-1">
-                <div className="grid grid-cols-4 gap-3 rounded-[2rem] border border-border bg-milk p-4 shadow-2xl shadow-ink/10 xl:grid-cols-7">
-                  {categories.map((c) => (
-                    <Link
-                      key={c.slug}
-                      href={`/products?category=${c.slug}`}
-                      className="group/item flex flex-col items-center gap-2 rounded-3xl p-2 text-center transition hover:bg-cream"
-                    >
-                      <span className={cn("relative block aspect-square w-full overflow-hidden rounded-[1.4rem]", c.tone)}>
-                        {c.image && <Image
-                          src={c.image}
-                          alt={c.name}
-                          fill
-                          sizes="140px"
-                          className="object-cover transition duration-500 group-hover/item:scale-110"
-                        />}
-                      </span>
-                      <span className="text-xs font-bold text-ink">{c.name}</span>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
+          <CategoryMegaMenu categories={categories} onOpen={() => setSearchOpen(false)} />
 
           {links.slice(2).map((l) => (
             <NavLink key={l.href} {...l} />
@@ -181,10 +148,21 @@ function NavLink({ href, label, hot }: { href: string; label: string; hot?: bool
   );
 }
 
-function MobileNav({ categories }: { categories: CategoryItem[] }) {
+function MobileNav({ categories, onOpen }: { categories: CategoryItem[]; onOpen: () => void }) {
   const site = useSite();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 80rem)");
+    const close = () => setOpen(false);
+    desktop.addEventListener("change", close);
+    return () => desktop.removeEventListener("change", close);
+  }, []);
+
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={(value) => {
+      if (value) onOpen();
+      setOpen(value);
+    }}>
       <SheetTrigger asChild>
         <button
           type="button"
@@ -194,68 +172,59 @@ function MobileNav({ categories }: { categories: CategoryItem[] }) {
           <Menu className="size-6" />
         </button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-[88%] gap-0 overflow-y-auto border-0 bg-cream p-0 data-[side=right]:w-[88%] sm:max-w-sm">
-        <SheetHeader className="p-5 pb-3">
-          <SheetTitle asChild>
-            <div>
-              <Logo />
-            </div>
-          </SheetTitle>
-          <SheetDescription className="sr-only">منوی ناوبری فروشگاه</SheetDescription>
+      <SheetContent side="right" className="gap-0 border-0 bg-cream p-0 data-[side=right]:w-[92%] sm:max-w-sm"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+        }}>
+        <SheetHeader className="shrink-0 p-5 pb-3 pe-14" onClick={() => setOpen(false)}>
+          <SheetTitle className="sr-only">منوی فروشگاه</SheetTitle>
+          <Logo />
+          <SheetDescription className="sr-only">دسته‌بندی‌ها و دسترسی سریع به صفحات فروشگاه</SheetDescription>
         </SheetHeader>
 
-        <Form action="/products" className="relative mx-5">
-          <input
-            name="q"
-            type="search"
-            placeholder="جستجوی محصول…"
-            className="h-12 w-full rounded-full border border-border bg-milk pe-4 ps-11 text-sm outline-none focus:border-coral"
-          />
-          <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        </Form>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
+          <Form action="/products" onSubmit={() => setOpen(false)} className="relative mx-5">
+            <input
+              name="q"
+              type="search"
+              placeholder="جستجوی محصول…"
+              aria-label="جستجوی محصول"
+              className="h-12 w-full rounded-full border border-border bg-milk pe-4 ps-11 text-sm outline-none focus:border-coral"
+            />
+            <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          </Form>
 
-        <MobileAccountLink />
+          <MobileCategories categories={categories} onClose={() => setOpen(false)} />
+          <MobileAccountLink />
 
-        <nav className="mt-2 flex flex-col px-3">
-          {links.map((l) => (
-            <SheetClose asChild key={l.href}>
-              <Link
-                href={l.href}
-                className={cn(
-                  "flex items-center gap-2 rounded-2xl px-3 py-3 text-base font-bold transition hover:bg-milk",
-                  l.hot ? "text-coral" : "text-ink",
-                )}
-              >
-                {l.hot && <Sparkles className="size-4" />}
-                {l.label}
-              </Link>
-            </SheetClose>
-          ))}
-        </nav>
+          <nav className="mt-2 mb-4 flex flex-col px-3" aria-label="ناوبری اصلی">
+            {links.filter((l) => !categories.length || l.href !== "/products").map((l) => (
+              <SheetClose asChild key={l.href}>
+                <Link
+                  href={l.href}
+                  className={cn(
+                    "flex items-center gap-2 rounded-2xl px-3 py-3 text-base font-bold transition hover:bg-milk",
+                    l.hot ? "text-coral" : "text-ink",
+                  )}
+                >
+                  {l.hot && <Sparkles className="size-4" />}
+                  {l.label}
+                </Link>
+              </SheetClose>
+            ))}
+          </nav>
 
-        <p className="mt-4 px-6 text-xs font-bold text-muted-foreground">دسته‌بندی‌ها</p>
-        <div className="mt-2 grid grid-cols-2 gap-2.5 px-5 pb-6">
-          {categories.map((c) => (
-            <SheetClose asChild key={c.slug}>
-              <Link href={`/products?category=${c.slug}`} className="flex items-center gap-2.5 rounded-2xl bg-milk p-2">
-                <span className={cn("relative size-11 shrink-0 overflow-hidden rounded-xl", c.tone)}>
-                  {c.image && <Image src={c.image} alt="" fill sizes="44px" className="object-cover" />}
-                </span>
-                <span className="text-xs font-bold leading-5 text-ink">{c.name}</span>
-              </Link>
-            </SheetClose>
-          ))}
+          <a
+            href={site.instagram.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mx-5 mb-6 mt-auto flex items-center justify-center gap-2 rounded-full bg-ink py-3.5 text-sm font-bold text-white"
+          >
+            <InstagramIcon />
+            <span dir="ltr">{site.instagram.handle}</span>
+          </a>
         </div>
-
-        <a
-          href={site.instagram.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mx-5 mb-6 mt-auto flex items-center justify-center gap-2 rounded-full bg-ink py-3.5 text-sm font-bold text-white"
-        >
-          <InstagramIcon />
-          <span dir="ltr">{site.instagram.handle}</span>
-        </a>
       </SheetContent>
     </Sheet>
   );

@@ -79,45 +79,44 @@ export async function getCategories(): Promise<CategoryItem[]> {
   cacheTag(TAGS.catalog);
   cacheLife("hours");
 
-  // top-level categories with their sub categories; counts include the whole subtree
-  const countSelect = { _count: { select: { products: { where: published } } } } satisfies Prisma.CategorySelect;
+  const rows = await dbOrEmpty(() => db.category.findMany({
+    where: { isActive: true },
+    orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+    select: {
+      id: true, parentId: true, slug: true, name: true, tagline: true, tone: true,
+      image: { select: { path: true } },
+      _count: { select: { products: { where: published } } },
+    },
+  }), []);
 
-  const rows = await (async () => {
-    try {
-      return await db.category.findMany({
-        where: { isActive: true, parentId: null },
-        orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-        select: {
-          id: true,
-          slug: true,
-          name: true,
-          tagline: true,
-          tone: true,
-          image: { select: { path: true } },
-          ...countSelect,
-          children: {
-            where: { isActive: true },
-            orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
-            select: { slug: true, name: true, ...countSelect },
-          },
-        },
-      });
-    } catch {
-      // DB unavailable at build time — return empty categories.
-      return [];
+  const groups = new Map<bigint | null, typeof rows>();
+  for (const row of rows) {
+    const group = groups.get(row.parentId) ?? [];
+    group.push(row);
+    groups.set(row.parentId, group);
+  }
+
+  // Traverse from active roots only. A disabled parent hides its entire branch.
+  return (groups.get(null) ?? []).map((root) => {
+    const children: CategoryItem["children"] = [];
+    function visit(parentId: bigint, depth: number): number {
+      let count = 0;
+      for (const row of groups.get(parentId) ?? []) {
+        const child = { slug: row.slug, name: row.name, depth, productCount: row._count.products };
+        children.push(child);
+        child.productCount += visit(row.id, depth + 1);
+        count += child.productCount;
+      }
+      return count;
     }
-  })();
-
-  return rows.map((c) => {
-    const children = c.children.map((s) => ({ slug: s.slug, name: s.name, productCount: s._count.products }));
     return {
-      id: Number(c.id),
-      slug: c.slug,
-      name: c.name,
-      tagline: c.tagline ?? "",
-      tone: c.tone,
-      image: mediaUrl(c.image?.path),
-      productCount: c._count.products + children.reduce((sum, s) => sum + s.productCount, 0),
+      id: Number(root.id),
+      slug: root.slug,
+      name: root.name,
+      tagline: root.tagline ?? "",
+      tone: root.tone,
+      image: mediaUrl(root.image?.path),
+      productCount: root._count.products + visit(root.id, 1),
       children,
     };
   });
@@ -220,9 +219,18 @@ export async function getCatalog(filters: CatalogFilters) {
       OR: [{ name: { contains: filters.q } }, { shortDescription: { contains: filters.q } }, { category: { name: { contains: filters.q } } }, { material: { name: { contains: filters.q } } }],
     });
   }
-  // a top-level category also matches the products of its sub categories
-  if (filters.category.length)
-    and.push({ OR: [{ category: { slug: { in: filters.category } } }, { category: { parent: { slug: { in: filters.category } } } }] });
+  if (filters.category.length) {
+    const slugs = new Set<string>();
+    for (const root of await getCategories()) {
+      let selectedDepth = filters.category.includes(root.slug) ? 0 : Infinity;
+      if (selectedDepth === 0) slugs.add(root.slug);
+      for (const child of root.children) {
+        if (child.depth <= selectedDepth) selectedDepth = filters.category.includes(child.slug) ? child.depth : Infinity;
+        if (selectedDepth !== Infinity) slugs.add(child.slug);
+      }
+    }
+    and.push({ category: { slug: { in: [...slugs] } } });
+  }
   if (filters.material.length) and.push({ material: { name: { in: filters.material } } });
   if (filters.color.length) and.push({ color: { name: { in: filters.color } } });
   if (filters.min !== null) and.push({ finalPrice: { gte: filters.min } });
@@ -266,7 +274,7 @@ export async function getCatalogFacets() {
       name: c.name,
       tagline: c.tagline,
       count: c.productCount,
-      children: c.children.map((s) => ({ slug: s.slug, name: s.name, count: s.productCount })),
+      children: c.children.map((s) => ({ slug: s.slug, name: s.name, count: s.productCount, depth: s.depth })),
     })),
     materials: materials.filter((m) => m._count.products > 0).map((m) => ({ name: m.name, count: m._count.products })),
     colors: colors.filter((c) => c._count.products > 0).map((c) => ({ name: c.name, hex: c.hex })),

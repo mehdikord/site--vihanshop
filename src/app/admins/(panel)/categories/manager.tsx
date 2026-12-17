@@ -12,9 +12,9 @@ import { TONES } from "@/lib/tones";
 import { cn } from "@/lib/utils";
 import { deleteCategoryAction, saveCategoryAction, toggleCategoryAction } from "./actions";
 
-export type CategoryRow = {
-  id: number;
-  name: string;
+import type { CategoryOption } from "./tree";
+
+export type CategoryRow = CategoryOption & {
   slug: string;
   tagline: string;
   tone: string;
@@ -28,7 +28,7 @@ export type CategoryRow = {
   productsCount: number;
 };
 
-export function CategoriesManager({ rows, parents }: { rows: CategoryRow[]; parents: { id: number; name: string }[] }) {
+export function CategoriesManager({ rows, parents }: { rows: CategoryRow[]; parents: CategoryOption[] }) {
   const [editing, setEditing] = React.useState<CategoryRow | "new" | null>(null);
   const toggle = useAction();
 
@@ -82,12 +82,15 @@ export function CategoriesManager({ rows, parents }: { rows: CategoryRow[]; pare
             </thead>
             <tbody>
               {rows.map((c) => (
-                <Tr key={c.id}>
+                <Tr key={c.id} className={cn(c.depth === 0 && "bg-coral-soft/35")}>
                   <Td>
-                    <div className="flex items-center gap-3">
-                      <Thumb src={c.image?.url} className={cn(!c.image && c.tone)} />
+                    <div className="relative flex items-center gap-3" style={{ paddingInlineStart: `${c.depth * 2}rem` }}>
+                      {c.depth > 0 && (
+                        <span aria-hidden="true" className="absolute top-0 h-1/2 w-4 rounded-es-md border-s-2 border-b-2 border-coral/40" style={{ insetInlineStart: `${c.depth * 2 - 1.5}rem` }} />
+                      )}
+                      <Thumb src={c.image?.url} className={cn(!c.image && c.tone, c.depth > 0 && "size-9")} />
                       <div className="min-w-0">
-                        <button type="button" onClick={() => setEditing(c)} className="font-extrabold text-ink hover:text-coral">
+                        <button type="button" onClick={() => setEditing(c)} className={cn("whitespace-nowrap text-ink hover:text-coral", c.depth ? "font-semibold" : "font-extrabold")}>
                           {c.name}
                         </button>
                         <p className="truncate text-xs text-muted-foreground" dir="auto">
@@ -144,7 +147,7 @@ function CategoryDialog({
   nextOrder,
 }: {
   editing: CategoryRow | "new" | null;
-  parents: { id: number; name: string }[];
+  parents: CategoryOption[];
   onClose: () => void;
   nextOrder: number;
 }) {
@@ -218,7 +221,7 @@ function CategoryDialog({
                   .filter((p) => p.id !== row?.id)
                   .map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name}
+                      {"— ".repeat(p.depth)}{p.name}
                     </option>
                   ))}
               </NativeSelect>

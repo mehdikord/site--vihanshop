@@ -49,7 +49,8 @@ export type CategoryItem = {
   tone: string;
   /** published products in this category and its sub categories */
   productCount: number;
-  children: { slug: string; name: string; productCount: number }[];
+  /** Active descendants in display order; direct children have depth 1. */
+  children: { slug: string; name: string; productCount: number; depth: number }[];
 };
 
 export type Review = {

@@ -73,6 +73,7 @@ export function Catalog({ filters: raw, facets, result }: { filters: CatalogFilt
 
   useGSAP(
     () => {
+      if (!gridRef.current) return;
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.fromTo(
@@ -399,7 +400,7 @@ function FilterPanel({
                     {subs.length > 0 && (
                       <ul className="ms-4 space-y-1 border-s border-border ps-2">
                         {subs.map((s) => (
-                          <li key={s.slug}>
+                          <li key={s.slug} style={{ paddingInlineStart: `${(s.depth - 1) * 1.25}rem` }}>
                             <CheckRow
                               label={s.name}
                               count={s.count}
