@@ -6,6 +6,7 @@ import { db } from "./db";
 
 /** All setting groups merged with defaults. Cached; the admin settings page expires the tag on save. */
 export async function getSettings(): Promise<Settings> {
+  "use cache";
   cacheTag(TAGS.settings);
   cacheLife("days");
 

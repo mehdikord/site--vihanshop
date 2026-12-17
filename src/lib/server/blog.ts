@@ -62,6 +62,7 @@ function toCard(row: CardRow): PostCard {
 }
 
 export async function getPostCategories() {
+  "use cache";
   cacheTag(TAGS.blog);
   cacheLife("hours");
 
@@ -81,6 +82,7 @@ export async function getPostCategories() {
 }
 
 export async function getPosts({ page = 1, category = "" }: { page?: number; category?: string }) {
+  "use cache";
   cacheTag(TAGS.blog);
   cacheLife("hours");
 
@@ -114,6 +116,7 @@ export async function getPostSlugs(limit = 200): Promise<string[]> {
 }
 
 export async function getPostBySlug(slug: string): Promise<PostDetail | null> {
+  "use cache";
   cacheTag(TAGS.blog);
   cacheLife("hours");
 
@@ -133,6 +136,7 @@ export async function getPostBySlug(slug: string): Promise<PostDetail | null> {
 }
 
 export async function getRelatedPosts(post: Pick<PostCard, "id" | "category">, limit = 3): Promise<PostCard[]> {
+  "use cache";
   cacheTag(TAGS.blog);
   cacheLife("hours");
 
