@@ -32,12 +32,14 @@ function pages(current: number, count: number): (number | "…")[] {
 }
 
 export function Pagination({
+  tour,
   basePath,
   params,
   page,
   perPage,
   total,
 }: {
+  tour?: string;
   basePath: string;
   params: Params;
   page: number;
@@ -50,7 +52,7 @@ export function Pagination({
   const item = "grid h-9 min-w-9 place-items-center rounded-lg px-2 text-xs font-bold transition";
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-5 py-3.5">
+    <div data-tour={tour} className="flex flex-wrap items-center justify-between gap-3 border-t border-border/70 px-5 py-3.5">
       <p className="text-xs text-muted-foreground">
         نمایش {toFa(from)} تا {toFa(to)} از {toFa(total)} مورد
       </p>

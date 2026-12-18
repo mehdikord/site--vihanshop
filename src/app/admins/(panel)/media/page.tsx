@@ -18,6 +18,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader
+        tour="media"
         title="رسانه"
         description="همه‌ی تصاویر، ویدیوها و فایل‌های فروشگاه؛ پوشه بسازید، آپلود کنید و اطلاعات هر فایل را مدیریت کنید."
       />

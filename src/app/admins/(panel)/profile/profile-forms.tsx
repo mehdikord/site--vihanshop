@@ -35,7 +35,7 @@ function NameForm({ initial, phone }: { initial: string; phone: string }) {
   const { pending, errors, run } = useAction();
   return (
     <Card>
-      <CardHeader title="اطلاعات حساب" />
+      <CardHeader tour="profile-account" title="اطلاعات حساب" />
       <form
         className="grid gap-4 p-5 sm:grid-cols-2"
         onSubmit={(e) => {
@@ -43,14 +43,14 @@ function NameForm({ initial, phone }: { initial: string; phone: string }) {
           run(() => updateProfileAction({ name }));
         }}
       >
-        <Field label="نام" required error={errors.name}>
+        <Field tour="profile-name" label="نام" required error={errors.name}>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
         </Field>
-        <Field label="شماره موبایل" hint="برای تغییر، از بخش «مدیران» توسط مدیر دیگر">
+        <Field tour="profile-phone" label="شماره موبایل" hint="برای تغییر، از بخش «مدیران» توسط مدیر دیگر">
           <Input dir="ltr" value={toFa(phone)} disabled />
         </Field>
         <div className="sm:col-span-2">
-          <Button type="submit" disabled={pending || name.trim() === initial}>
+          <Button tour="profile-save" type="submit" disabled={pending || name.trim() === initial}>
             {pending ? <Loader2 className="animate-spin" /> : <Save />} ذخیره
           </Button>
         </div>
@@ -68,7 +68,7 @@ function PasswordForm() {
   };
   return (
     <Card>
-      <CardHeader title="تغییر رمز عبور" description="پس از تغییر، از همه‌ی دستگاه‌های دیگر خارج می‌شوید." />
+      <CardHeader tour="profile-password" title="تغییر رمز عبور" description="پس از تغییر، از همه‌ی دستگاه‌های دیگر خارج می‌شوید." />
       <form
         className="space-y-4 p-5"
         onSubmit={(e) => {
@@ -76,18 +76,18 @@ function PasswordForm() {
           run(() => changePasswordAction(f), { onSuccess: () => setF({ current: "", next: "", confirm: "" }) });
         }}
       >
-        <Field label="رمز فعلی" required error={errors.current}>
+        <Field tour="profile-current" label="رمز فعلی" required error={errors.current}>
           <Input dir="ltr" type="password" value={f.current} onChange={(e) => set("current", e.target.value)} autoComplete="current-password" maxLength={200} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="رمز جدید" required error={errors.next} hint="حداقل ۸ کاراکتر">
+          <Field tour="profile-next" label="رمز جدید" required error={errors.next} hint="حداقل ۸ کاراکتر">
             <Input dir="ltr" type="password" value={f.next} onChange={(e) => set("next", e.target.value)} autoComplete="new-password" maxLength={72} />
           </Field>
-          <Field label="تکرار رمز جدید" required error={errors.confirm}>
+          <Field tour="profile-confirm" label="تکرار رمز جدید" required error={errors.confirm}>
             <Input dir="ltr" type="password" value={f.confirm} onChange={(e) => set("confirm", e.target.value)} autoComplete="new-password" maxLength={72} />
           </Field>
         </div>
-        <Button type="submit" disabled={pending || !f.current || !f.next}>
+        <Button tour="profile-change" type="submit" disabled={pending || !f.current || !f.next}>
           {pending ? <Loader2 className="animate-spin" /> : <KeyRound />} تغییر رمز
         </Button>
       </form>
@@ -101,22 +101,23 @@ function SessionsCard({ sessions }: { sessions: Session[] }) {
   return (
     <Card>
       <CardHeader
+        tour="profile-sessions"
         title="دستگاه‌های واردشده"
         description={`${toFa(sessions.length)} نشست فعال`}
         actions={
           others > 0 && (
-            <Button size="sm" variant="outline" disabled={action.pending} onClick={() => action.run(() => revokeOtherSessionsAction())}>
+            <Button tour="profile-revoke-others" size="sm" variant="outline" disabled={action.pending} onClick={() => action.run(() => revokeOtherSessionsAction())}>
               <LogOut /> خروج از بقیه
             </Button>
           )
         }
       />
       <ul className="divide-y divide-border/60">
-        {sessions.map((s) => {
+        {sessions.map((s, i) => {
           const d = deviceLabel(s.userAgent);
           const Icon = d.mobile ? Smartphone : Monitor;
           return (
-            <li key={s.id} className="flex items-center gap-3 px-5 py-3.5">
+            <li data-tour={i === 0 ? "profile-session" : undefined} key={s.id} className="flex items-center gap-3 px-5 py-3.5">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink/[0.05] text-ink/70">
                 <Icon className="size-5" />
               </span>
@@ -125,13 +126,13 @@ function SessionsCard({ sessions }: { sessions: Session[] }) {
                   {d.label}
                   {s.current && <Badge tone="success">همین دستگاه</Badge>}
                 </p>
-                <p className="text-xs text-muted-foreground" title={`ورود: ${faDateTime(s.createdAt)}`}>
+                <p data-tour={i === 0 ? "profile-activity" : undefined} className="text-xs text-muted-foreground" title={`ورود: ${faDateTime(s.createdAt)}`}>
                   {s.ip && <span dir="ltr">{s.ip} · </span>}
                   آخرین فعالیت {faRelative(s.lastActivityAt)}
                 </p>
               </div>
               {!s.current && (
-                <Button size="icon-sm" variant="ghost" className="hover:text-destructive" aria-label="بستن این نشست" disabled={action.pending} onClick={() => action.run(() => revokeSessionAction(s.id))}>
+                <Button tour={i === 0 ? "profile-revoke" : undefined} size="icon-sm" variant="ghost" className="hover:text-destructive" aria-label="بستن این نشست" disabled={action.pending} onClick={() => action.run(() => revokeSessionAction(s.id))}>
                   <LogOut />
                 </Button>
               )}

@@ -17,7 +17,7 @@ export function MessagesList({ rows }: { rows: Row[] }) {
   const [deleting, setDeleting] = React.useState<number[] | null>(null);
   const action = useAction();
 
-  if (!rows.length) return <EmptyState icon={Inbox} title="پیامی پیدا نشد" description="پیام‌های فرم تماس اینجا نمایش داده می‌شوند." />;
+  if (!rows.length) return <EmptyState tour="messages-list" icon={Inbox} title="پیامی پیدا نشد" description="پیام‌های فرم تماس اینجا نمایش داده می‌شوند." />;
 
   const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const allSelected = selected.length === rows.length;
@@ -29,8 +29,8 @@ export function MessagesList({ rows }: { rows: Row[] }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-cream/40 px-5 py-2.5">
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-muted-foreground">
+      <div data-tour="messages-bulk" className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-cream/40 px-5 py-2.5">
+        <label data-tour="messages-select" className="flex cursor-pointer items-center gap-2 text-xs font-bold text-muted-foreground">
           <input type="checkbox" className="size-4 accent-coral" checked={allSelected} onChange={() => setSelected(allSelected ? [] : rows.map((r) => r.id))} />
           انتخاب همه
         </label>
@@ -51,12 +51,12 @@ export function MessagesList({ rows }: { rows: Row[] }) {
         )}
       </div>
 
-      <ul className="divide-y divide-border/60">
-        {rows.map((r) => (
-          <li key={r.id} className={cn("flex items-start gap-4 px-5 py-3.5 transition-colors hover:bg-cream/40", selected.includes(r.id) && "bg-coral/[0.03]")}>
+      <ul data-tour="messages-list" className="divide-y divide-border/60">
+        {rows.map((r, i) => (
+          <li key={r.id} data-tour={i === 0 ? "message-row" : undefined} className={cn("flex items-start gap-4 px-5 py-3.5 transition-colors hover:bg-cream/40", selected.includes(r.id) && "bg-coral/[0.03]")}>
             <input type="checkbox" className="mt-1 size-4 shrink-0 accent-coral" checked={selected.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`انتخاب پیام ${r.name}`} />
-            <button type="button" onClick={() => open(r)} className="min-w-0 flex-1 text-start">
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button data-tour={i === 0 ? "message-open" : undefined} type="button" onClick={() => open(r)} className="min-w-0 flex-1 text-start">
+              <span data-tour={i === 0 ? "message-meta" : undefined} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 {!r.isRead && <span className="size-2 rounded-full bg-coral" aria-label="خوانده‌نشده" />}
                 <span className={cn("text-ink", r.isRead ? "font-bold" : "font-black")}>{r.name}</span>
                 <Badge tone="neutral">{r.topic}</Badge>

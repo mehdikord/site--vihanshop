@@ -34,11 +34,11 @@ export function CategoriesManager({ rows, parents }: { rows: CategoryRow[]; pare
 
   return (
     <>
-      <PageHeader
+      <PageHeader tour="categories"
         title="دسته‌بندی‌ها"
         description="دسته‌بندی‌های محصولات فروشگاه؛ ترتیب، تصویر و وضعیت نمایش را مدیریت کنید."
         actions={
-          <Button onClick={() => setEditing("new")}>
+          <Button tour="new-category" onClick={() => setEditing("new")}>
             <Plus /> دسته‌بندی جدید
           </Button>
         }
@@ -46,7 +46,7 @@ export function CategoriesManager({ rows, parents }: { rows: CategoryRow[]; pare
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 p-4">
-          <TabFilter
+          <TabFilter tour="category-filter"
             param="status"
             options={[
               { value: "", label: "همه" },
@@ -54,11 +54,11 @@ export function CategoriesManager({ rows, parents }: { rows: CategoryRow[]; pare
               { value: "inactive", label: "غیرفعال" },
             ]}
           />
-          <SearchBox placeholder="جستجوی نام یا نامک…" />
+          <SearchBox tour="category-search" placeholder="جستجوی نام یا نامک…" />
         </div>
 
         {rows.length === 0 ? (
-          <EmptyState
+          <EmptyState tour="category-list"
             icon={FolderTree}
             title="دسته‌بندی‌ای پیدا نشد"
             description="اولین دسته‌بندی را بسازید تا محصولات را در آن قرار دهید."
@@ -70,7 +70,7 @@ export function CategoriesManager({ rows, parents }: { rows: CategoryRow[]; pare
           />
         ) : (
           <Table>
-            <thead>
+            <thead data-tour="category-list">
               <tr>
                 <Th>دسته‌بندی</Th>
                 <Th>والد</Th>
@@ -81,8 +81,8 @@ export function CategoriesManager({ rows, parents }: { rows: CategoryRow[]; pare
               </tr>
             </thead>
             <tbody>
-              {rows.map((c) => (
-                <Tr key={c.id} className={cn(c.depth === 0 && "bg-coral-soft/35")}>
+              {rows.map((c, i) => (
+                <Tr tour={i === 0 ? "category-row" : undefined} key={c.id} className={cn(c.depth === 0 && "bg-coral-soft/35")}>
                   <Td>
                     <div className="relative flex items-center gap-3" style={{ paddingInlineStart: `${c.depth * 2}rem` }}>
                       {c.depth > 0 && (
@@ -100,19 +100,19 @@ export function CategoriesManager({ rows, parents }: { rows: CategoryRow[]; pare
                     </div>
                   </Td>
                   <Td className="text-muted-foreground">{c.parentName ?? "—"}</Td>
-                  <Td className="text-center">
+                  <Td tour={i === 0 ? "category-products" : undefined} className="text-center">
                     <a href={`/admins/products?category=${c.id}`} className="font-bold text-ink hover:text-coral">
                       {toFa(c.productsCount)}
                     </a>
                   </Td>
                   <Td className="text-center text-muted-foreground">{toFa(c.sortOrder)}</Td>
-                  <Td>
+                  <Td tour={i === 0 ? "category-status" : undefined}>
                     <div className="flex items-center gap-2">
                       <Switch checked={c.isActive} disabled={toggle.pending} onChange={(v) => toggle.run(() => toggleCategoryAction(c.id, v))} />
                       <Badge tone={c.isActive ? "success" : "neutral"}>{c.isActive ? "فعال" : "غیرفعال"}</Badge>
                     </div>
                   </Td>
-                  <Td>
+                  <Td tour={i === 0 ? "category-actions" : undefined}>
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="icon-sm" aria-label={`ویرایش ${c.name}`} onClick={() => setEditing(c)}>
                         <Pencil />
@@ -206,15 +206,15 @@ function CategoryDialog({
     >
       <form id="category-form" onSubmit={submit} className="grid gap-5 md:grid-cols-[1fr_15rem]">
         <div className="space-y-4">
-          <Field label="نام دسته‌بندی" required error={errors.name}>
+          <Field tour="category-name" label="نام دسته‌بندی" required error={errors.name}>
             <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus aria-invalid={!!errors.name} placeholder="مثلاً ماگ و فنجان" />
           </Field>
-          <SlugField source={name} value={slug} onChange={setSlug} touched={slugTouched} onTouched={() => setSlugTouched(true)} error={errors.slug} prefix="/products?category=" />
-          <Field label="شعار کوتاه" hint="زیر عنوان دسته‌بندی در صفحه محصولات نمایش داده می‌شود." error={errors.tagline}>
+          <SlugField tour="category-slug" source={name} value={slug} onChange={setSlug} touched={slugTouched} onTouched={() => setSlugTouched(true)} error={errors.slug} prefix="/products?category=" />
+          <Field tour="category-tagline" label="شعار کوتاه" hint="زیر عنوان دسته‌بندی در صفحه محصولات نمایش داده می‌شود." error={errors.tagline}>
             <Input value={tagline} onChange={(e) => setTagline(e.target.value)} maxLength={255} placeholder="مثلاً برای قهوه‌ی صبح و چای عصر" />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="دسته‌ی والد" error={errors.parentId}>
+            <Field tour="category-parent" label="دسته‌ی والد" error={errors.parentId}>
               <NativeSelect value={parentId} onChange={(e) => setParentId(e.target.value)}>
                 <option value="">بدون والد</option>
                 {parents
@@ -226,11 +226,11 @@ function CategoryDialog({
                   ))}
               </NativeSelect>
             </Field>
-            <Field label="ترتیب نمایش" hint="عدد کمتر، نمایش زودتر" error={errors.sortOrder}>
+            <Field tour="category-order" label="ترتیب نمایش" hint="عدد کمتر، نمایش زودتر" error={errors.sortOrder}>
               <Input type="number" min={0} max={100000} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} dir="ltr" />
             </Field>
           </div>
-          <SeoFields
+          <SeoFields tour="seo"
             title={metaTitle}
             description={metaDescription}
             onTitle={setMetaTitle}
@@ -243,10 +243,10 @@ function CategoryDialog({
         </div>
 
         <div className="space-y-4">
-          <Field label="تصویر دسته‌بندی" error={errors.imageId}>
+          <Field tour="category-image" label="تصویر دسته‌بندی" error={errors.imageId}>
             <ImageField value={image} onChange={setImage} aspect="aspect-square" />
           </Field>
-          <Field label="رنگ پس‌زمینه کارت">
+          <Field tour="category-tone" label="رنگ پس‌زمینه کارت">
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="رنگ پس‌زمینه">
               {TONES.map((t) => (
                 <button
@@ -264,7 +264,7 @@ function CategoryDialog({
               ))}
             </div>
           </Field>
-          <Switch checked={isActive} onChange={setIsActive} label="نمایش در سایت" description="دسته‌ی غیرفعال و محصولاتش در فروشگاه نمایش داده نمی‌شوند." />
+          <Switch tour="category-active" checked={isActive} onChange={setIsActive} label="نمایش در سایت" description="دسته‌ی غیرفعال و محصولاتش در فروشگاه نمایش داده نمی‌شوند." />
         </div>
       </form>
     </Modal>

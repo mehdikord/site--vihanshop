@@ -62,20 +62,20 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="سفارش‌ها" description="سفارش‌های ثبت‌شده در فروشگاه؛ وضعیت ارسال و پرداخت را از صفحه‌ی هر سفارش مدیریت کنید." />
+      <PageHeader tour="orders" title="سفارش‌ها" description="سفارش‌های ثبت‌شده در فروشگاه؛ وضعیت ارسال و پرداخت را از صفحه‌ی هر سفارش مدیریت کنید." />
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-border/70 p-4">
-          <TabFilter param="status" options={[{ value: "", label: "همه", count: all }, ...ORDER_STATUSES.map((s) => ({ value: s, label: orderStatusMeta[s].label, count: count(s) }))]} />
+          <TabFilter tour="order-tabs" param="status" options={[{ value: "", label: "همه", count: all }, ...ORDER_STATUSES.map((s) => ({ value: s, label: orderStatusMeta[s].label, count: count(s) }))]} />
           <span className="flex-1" />
-          <FilterSelect param="payment" label="وضعیت پرداخت" allLabel="همه پرداخت‌ها" options={PAYMENT_STATUSES.map((s) => ({ value: s, label: paymentStatusMeta[s].label }))} />
-          <FilterSelect param="method" label="روش پرداخت" allLabel="همه روش‌ها" options={PAYMENT_METHODS.map((s) => ({ value: s, label: paymentMethodTitle(s) }))} />
-          <SearchBox placeholder="شماره سفارش، نام یا موبایل…" />
+          <FilterSelect tour="payment-status" param="payment" label="وضعیت پرداخت" allLabel="همه پرداخت‌ها" options={PAYMENT_STATUSES.map((s) => ({ value: s, label: paymentStatusMeta[s].label }))} />
+          <FilterSelect tour="payment-method" param="method" label="روش پرداخت" allLabel="همه روش‌ها" options={PAYMENT_METHODS.map((s) => ({ value: s, label: paymentMethodTitle(s) }))} />
+          <SearchBox tour="order-search" placeholder="شماره سفارش، نام یا موبایل…" />
         </div>
         {rows.length === 0 ? (
-          <EmptyState icon={ShoppingCart} title="سفارشی پیدا نشد" description="سفارش‌های جدید فروشگاه اینجا نمایش داده می‌شوند." />
+          <EmptyState tour="order-empty" icon={ShoppingCart} title="سفارشی پیدا نشد" description="سفارش‌های جدید فروشگاه اینجا نمایش داده می‌شوند." />
         ) : (
           <Table className="min-w-[56rem]">
-            <thead>
+            <thead data-tour="order-table">
               <tr>
                 <Th>سفارش</Th>
                 <Th>مشتری</Th>
@@ -87,14 +87,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               </tr>
             </thead>
             <tbody>
-              {rows.map((o) => (
-                <Tr key={String(o.id)}>
-                  <Td>
+              {rows.map((o, i) => (
+                <Tr tour={i === 0 ? "order-row" : undefined} key={String(o.id)}>
+                  <Td tour={i === 0 ? "order-number" : undefined}>
                     <Link href={`/admins/orders/${o.id}`} className="font-extrabold text-ink hover:text-coral" dir="ltr">
                       {o.number}
                     </Link>
                   </Td>
-                  <Td>
+                  <Td tour={i === 0 ? "order-customer" : undefined}>
                     <p className="font-bold text-ink">
                       {o.firstName} {o.lastName}
                     </p>
@@ -102,20 +102,20 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       <span dir="ltr">{toFa(o.phone)}</span> · {o.city}
                     </p>
                   </Td>
-                  <Td className="text-center">{toFa(o._count.items)}</Td>
-                  <Td className="font-bold text-ink">{formatNumber(o.total)}</Td>
-                  <Td>
+                  <Td tour={i === 0 ? "order-items" : undefined} className="text-center">{toFa(o._count.items)}</Td>
+                  <Td tour={i === 0 ? "order-total" : undefined} className="font-bold text-ink">{formatNumber(o.total)}</Td>
+                  <Td tour={i === 0 ? "order-payment" : undefined}>
                     <div className="flex flex-col items-start gap-1">
                       <Badge tone={paymentStatusMeta[o.paymentStatus].tone}>{paymentStatusMeta[o.paymentStatus].label}</Badge>
                       <span className="text-[0.7rem] text-muted-foreground">{paymentMethodTitle(o.paymentMethod)}</span>
                     </div>
                   </Td>
-                  <Td>
+                  <Td tour={i === 0 ? "order-status" : undefined}>
                     <Badge tone={orderStatusMeta[o.status].tone} dot>
                       {orderStatusMeta[o.status].label}
                     </Badge>
                   </Td>
-                  <Td className="whitespace-nowrap text-xs text-muted-foreground" title={faDateTime(o.createdAt)}>
+                  <Td tour={i === 0 ? "order-date" : undefined} className="whitespace-nowrap text-xs text-muted-foreground" title={faDateTime(o.createdAt)}>
                     {faRelative(o.createdAt)}
                   </Td>
                 </Tr>
@@ -123,7 +123,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             </tbody>
           </Table>
         )}
-        <Pagination basePath="/admins/orders" params={params} page={page} perPage={PER_PAGE} total={total} />
+        <Pagination tour="pagination" basePath="/admins/orders" params={params} page={page} perPage={PER_PAGE} total={total} />
       </Card>
     </>
   );

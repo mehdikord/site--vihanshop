@@ -40,10 +40,11 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="نظرات محصولات" description="نظرهای ثبت‌شده‌ی مشتریان پس از تایید شما در صفحه‌ی محصول نمایش داده می‌شوند." />
+      <PageHeader tour="reviews" title="نظرات محصولات" description="نظرهای ثبت‌شده‌ی مشتریان پس از تایید شما در صفحه‌ی محصول نمایش داده می‌شوند." />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 p-4">
           <TabFilter
+            tour="reviews-filter"
             param="status"
             options={[
               { value: "", label: "همه", count: count("pending") + count("approved") + count("rejected") },
@@ -52,7 +53,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
               { value: "rejected", label: "ردشده", count: count("rejected") },
             ]}
           />
-          <SearchBox placeholder="متن نظر، نویسنده یا محصول…" />
+          <SearchBox tour="reviews-search" placeholder="متن نظر، نویسنده یا محصول…" />
         </div>
         <ReviewsList
           rows={rows.map((r) => ({
@@ -70,7 +71,7 @@ export default async function ReviewsPage({ searchParams }: { searchParams: Prom
             product: { id: Number(r.product.id), name: r.product.name, slug: r.product.slug, image: mediaUrl(r.product.images[0]?.media.path) },
           }))}
         />
-        <Pagination basePath="/admins/reviews" params={params} page={page} perPage={PER_PAGE} total={total} />
+        <Pagination tour="pagination" basePath="/admins/reviews" params={params} page={page} perPage={PER_PAGE} total={total} />
       </Card>
     </>
   );

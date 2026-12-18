@@ -34,10 +34,11 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="پیام‌های تماس" description="پیام‌هایی که از فرم «تماس با ما» ارسال شده‌اند." />
+      <PageHeader tour="messages" title="پیام‌های تماس" description="پیام‌هایی که از فرم «تماس با ما» ارسال شده‌اند." />
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 p-4">
           <TabFilter
+            tour="messages-filter"
             param="status"
             options={[
               { value: "", label: "همه", count: all },
@@ -45,7 +46,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
               { value: "read", label: "خوانده‌شده", count: all - unread },
             ]}
           />
-          <SearchBox placeholder="نام، شماره یا متن پیام…" />
+          <SearchBox tour="messages-search" placeholder="نام، شماره یا متن پیام…" />
         </div>
         <MessagesList
           rows={rows.map((r) => ({
@@ -59,7 +60,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
             createdAt: r.createdAt.toISOString(),
           }))}
         />
-        <Pagination basePath="/admins/messages" params={params} page={page} perPage={PER_PAGE} total={total} />
+        <Pagination tour="pagination" basePath="/admins/messages" params={params} page={page} perPage={PER_PAGE} total={total} />
       </Card>
     </>
   );

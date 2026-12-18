@@ -1,5 +1,6 @@
 "use client";
 
+import { useTourActive } from "./tour/engine";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -61,6 +62,7 @@ export function useAction() {
 /* ------------------------------------------------------------------ */
 
 export function Switch({
+  tour,
   checked,
   onChange,
   label,
@@ -68,6 +70,7 @@ export function Switch({
   disabled,
   className,
 }: {
+  tour?: string;
   checked: boolean;
   onChange: (value: boolean) => void;
   label?: React.ReactNode;
@@ -77,7 +80,7 @@ export function Switch({
 }) {
   const id = React.useId();
   return (
-    <div className={cn("flex items-center justify-between gap-4", className)}>
+    <div data-tour={tour} className={cn("flex items-center justify-between gap-4", className)}>
       {(label || description) && (
         <label htmlFor={id} className="min-w-0 cursor-pointer">
           {label && <span className="block text-sm font-bold text-ink">{label}</span>}
@@ -125,12 +128,17 @@ export function Modal({
   size?: "sm" | "md" | "lg" | "xl" | "full";
   className?: string;
 }) {
+  // Driver owns focus and outside interaction in a create-form preview.
+  const guided = useTourActive();
   const widths = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl", full: "max-w-[min(96vw,80rem)]" };
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root modal={!guided} open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <DialogPrimitive.Content
+          data-admin-modal=""
+          onInteractOutside={guided ? (event) => event.preventDefault() : undefined}
+          onOpenAutoFocus={guided ? (event) => event.preventDefault() : undefined}
           dir="rtl"
           className={cn(
             "fixed left-1/2 top-1/2 z-50 flex max-h-[92svh] w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl bg-white shadow-[0_40px_120px_-30px_rgba(31,25,21,0.55)] outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.97] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.97]",
@@ -148,13 +156,13 @@ export function Modal({
               )}
             </div>
             <DialogPrimitive.Close asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="بستن" className="-me-2 -mt-1">
+              <Button data-admin-modal-close="" variant="ghost" size="icon-sm" aria-label="بستن" className="-me-2 -mt-1">
                 <X />
               </Button>
             </DialogPrimitive.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
-          {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 bg-cream/40 px-6 py-3.5">{footer}</div>}
+          {footer && <div data-tour="modal-footer" className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 bg-cream/40 px-6 py-3.5">{footer}</div>}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -214,6 +222,7 @@ export function ConfirmDialog({
 
 /** A small icon/text button that confirms and then runs a delete action. */
 export function DeleteButton({
+  tour,
   action,
   title,
   description,
@@ -221,6 +230,7 @@ export function DeleteButton({
   className,
   onDone,
 }: {
+  tour?: string;
   action: () => Promise<ActionResult<unknown>>;
   title?: string;
   description?: React.ReactNode;
@@ -232,7 +242,7 @@ export function DeleteButton({
   const { pending, run } = useAction();
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={className}>
+      <button type="button" onClick={() => setOpen(true)} data-tour={tour} className={className}>
         {children}
       </button>
       <ConfirmDialog
@@ -279,7 +289,7 @@ function useQueryUpdater() {
   return { params, update, pending };
 }
 
-export function SearchBox({ placeholder = "جستجو…", param = "q", className }: { placeholder?: string; param?: string; className?: string }) {
+export function SearchBox({ tour, placeholder = "جستجو…", param = "q", className }: { tour?: string; placeholder?: string; param?: string; className?: string }) {
   const { params, update, pending } = useQueryUpdater();
   const initial = params.get(param) ?? "";
   const [value, setValue] = React.useState(initial);
@@ -288,7 +298,7 @@ export function SearchBox({ placeholder = "جستجو…", param = "q", classNam
   React.useEffect(() => () => window.clearTimeout(timer.current), []);
 
   return (
-    <div className={cn("relative w-full sm:w-72", className)}>
+    <div data-tour={tour} className={cn("relative w-full sm:w-72", className)}>
       <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <input
         type="search"
@@ -309,12 +319,14 @@ export function SearchBox({ placeholder = "جستجو…", param = "q", classNam
 }
 
 export function FilterSelect({
+  tour,
   param,
   options,
   allLabel = "همه",
   className,
   label,
 }: {
+  tour?: string;
   param: string;
   options: { value: string; label: string }[];
   allLabel?: string;
@@ -323,7 +335,7 @@ export function FilterSelect({
 }) {
   const { params, update } = useQueryUpdater();
   return (
-    <NativeSelect aria-label={label} value={params.get(param) ?? ""} onChange={(e) => update({ [param]: e.target.value || null })} className={cn("h-10 w-auto min-w-36", className)}>
+    <NativeSelect tour={tour} aria-label={label} value={params.get(param) ?? ""} onChange={(e) => update({ [param]: e.target.value || null })} className={cn("h-10 w-auto min-w-36", className)}>
       <option value="">{allLabel}</option>
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -334,11 +346,11 @@ export function FilterSelect({
   );
 }
 
-export function TabFilter({ param, options }: { param: string; options: { value: string; label: string; count?: number }[] }) {
+export function TabFilter({ tour, param, options }: { tour?: string; param: string; options: { value: string; label: string; count?: number }[] }) {
   const { params, update } = useQueryUpdater();
   const current = params.get(param) ?? "";
   return (
-    <div className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl bg-ink/[0.04] p-1">
+    <div data-tour={tour} className="no-scrollbar flex gap-1 overflow-x-auto rounded-xl bg-ink/[0.04] p-1">
       {options.map((o) => (
         <button
           key={o.value}

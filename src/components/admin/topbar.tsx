@@ -17,12 +17,12 @@ export function Topbar({ admin, badges }: { admin: { name: string; phone: string
         <MobileNav badges={badges} />
         <div className="flex-1" />
 
-        <Link href="/" target="_blank" className="hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink/70 transition hover:bg-ink/5 hover:text-ink sm:flex">
+        <Link data-tour="top-shop" href="/" target="_blank" className="hidden h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-ink/70 transition hover:bg-ink/5 hover:text-ink sm:flex">
           <Store className="size-4" /> فروشگاه
         </Link>
 
         <DropdownMenu.Root dir="rtl">
-          <DropdownMenu.Trigger className="flex h-11 items-center gap-2.5 rounded-xl ps-1.5 pe-2.5 outline-none transition hover:bg-ink/5 focus-visible:ring-4 focus-visible:ring-coral/20">
+          <DropdownMenu.Trigger data-tour="account" className="flex h-11 items-center gap-2.5 rounded-xl ps-1.5 pe-2.5 outline-none transition hover:bg-ink/5 focus-visible:ring-4 focus-visible:ring-coral/20">
             <span className="grid size-8 place-items-center rounded-lg bg-coral text-sm font-black text-white">{initial}</span>
             <span className="hidden text-start leading-tight sm:block">
               <span className="block text-sm font-bold text-ink">{admin.name}</span>

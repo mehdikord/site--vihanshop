@@ -66,10 +66,11 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader
+        tour="posts"
         title="نوشته‌های وبلاگ"
         description="نوشتن، زمان‌بندی و انتشار مقاله‌های وبلاگ فروشگاه."
         actions={
-          <LinkButton href="/admins/posts/new">
+          <LinkButton tour="new-post" href="/admins/posts/new">
             <Plus /> مقاله جدید
           </LinkButton>
         }
@@ -77,6 +78,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-border/70 p-4">
           <TabFilter
+            tour="posts-status"
             param="status"
             options={[
               { value: "", label: "همه", count: published + drafts + scheduled },
@@ -86,12 +88,12 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
             ]}
           />
           <span className="flex-1" />
-          <FilterSelect param="category" label="دسته‌بندی" allLabel="همه دسته‌ها" options={categories.map((c) => ({ value: String(c.id), label: c.name }))} />
-          <SearchBox placeholder="عنوان یا نامک…" />
+          <FilterSelect tour="posts-category" param="category" label="دسته‌بندی" allLabel="همه دسته‌ها" options={categories.map((c) => ({ value: String(c.id), label: c.name }))} />
+          <SearchBox tour="posts-search" placeholder="عنوان یا نامک…" />
         </div>
 
         {rows.length === 0 ? (
-          <EmptyState
+          <EmptyState tour="posts-list"
             icon={Newspaper}
             title="مقاله‌ای پیدا نشد"
             description={q || status || category ? "فیلترها را تغییر دهید." : "اولین مقاله‌ی وبلاگ را بنویسید."}
@@ -103,7 +105,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
           />
         ) : (
           <Table className="min-w-[48rem]">
-            <thead>
+            <thead data-tour="posts-list">
               <tr>
                 <Th>مقاله</Th>
                 <Th>دسته‌بندی</Th>
@@ -114,12 +116,12 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
               </tr>
             </thead>
             <tbody>
-              {rows.map((p) => {
+              {rows.map((p, i) => {
                 const isScheduled = p.status === "published" && !!p.publishedAt && p.publishedAt > now;
                 const live = p.status === "published" && !isScheduled;
                 return (
-                  <Tr key={String(p.id)}>
-                    <Td>
+                  <Tr tour={i === 0 ? "post-row" : undefined} key={String(p.id)}>
+                    <Td tour={i === 0 ? "post-name" : undefined}>
                       <div className="flex items-center gap-3">
                         <Thumb src={mediaUrl(p.cover?.path)} className="aspect-[16/10] h-10 w-16" sizes="64px" />
                         <div className="min-w-0 max-w-80">
@@ -131,7 +133,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
                       </div>
                     </Td>
                     <Td className="text-muted-foreground">{p.category?.name ?? "—"}</Td>
-                    <Td>
+                    <Td tour={i === 0 ? "post-status" : undefined}>
                       {isScheduled ? (
                         <span className="flex flex-col items-start gap-1">
                           <Badge tone="info" dot>
@@ -145,9 +147,9 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
                         </Badge>
                       )}
                     </Td>
-                    <Td className="text-center text-muted-foreground">{toFa(p.viewsCount)}</Td>
+                    <Td tour={i === 0 ? "post-views" : undefined} className="text-center text-muted-foreground">{toFa(p.viewsCount)}</Td>
                     <Td className="whitespace-nowrap text-xs text-muted-foreground">{faRelative(p.updatedAt, now.getTime())}</Td>
-                    <Td>
+                    <Td tour={i === 0 ? "post-actions" : undefined}>
                       <div className="flex items-center justify-end gap-1">
                         <LinkButton href={`/admins/posts/${p.id}`} variant="ghost" size="icon-sm" aria-label={`ویرایش ${p.title}`}>
                           <Pencil />
@@ -180,7 +182,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
             </tbody>
           </Table>
         )}
-        <Pagination basePath="/admins/posts" params={params} page={page} perPage={PER_PAGE} total={total} />
+        <Pagination tour="pagination" basePath="/admins/posts" params={params} page={page} perPage={PER_PAGE} total={total} />
       </Card>
     </>
   );

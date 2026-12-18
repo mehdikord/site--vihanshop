@@ -21,7 +21,7 @@ function NavList({ badges, onNavigate }: { badges: NavBadges; onNavigate?: () =>
   return (
     <nav className="flex flex-col gap-5" aria-label="منوی مدیریت">
       {adminNav.map((group, gi) => (
-        <div key={group.title ?? gi}>
+        <div key={group.title ?? gi} data-tour={`nav-${gi}`}>
           {group.title && <p className="mb-1.5 px-3 text-[0.68rem] font-bold tracking-wide text-cream/35">{group.title}</p>}
           <ul className="space-y-0.5">
             {group.items.map((item) => {
@@ -55,7 +55,7 @@ function NavList({ badges, onNavigate }: { badges: NavBadges; onNavigate?: () =>
 
 function Brand() {
   return (
-    <Link href="/admins" className="flex items-center gap-2.5">
+    <Link data-tour="brand" href="/admins" className="flex items-center gap-2.5">
       <LogoMark className="size-9" />
       <span className="leading-tight">
         <span className="block font-display text-xl text-white">
@@ -77,7 +77,7 @@ export function Sidebar({ badges }: { badges: NavBadges }) {
         <NavList badges={badges} />
       </div>
       <div className="border-t border-white/[0.07] p-3">
-        <a href="/" target="_blank" rel="noopener" className="flex h-10 items-center gap-3 rounded-xl px-3 text-[0.85rem] font-semibold text-cream/65 transition hover:bg-white/[0.05] hover:text-cream">
+        <a data-tour="sidebar-shop" href="/" target="_blank" rel="noopener" className="flex h-10 items-center gap-3 rounded-xl px-3 text-[0.85rem] font-semibold text-cream/65 transition hover:bg-white/[0.05] hover:text-cream">
           <ExternalLink className="size-4 text-cream/45" /> مشاهده فروشگاه
         </a>
       </div>
@@ -91,7 +91,7 @@ export function MobileNav({ badges }: { badges: NavBadges }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger asChild>
-        <button type="button" aria-label="منو" className="grid size-10 place-items-center rounded-xl text-ink hover:bg-ink/5 lg:hidden">
+        <button data-tour="mobile-menu" type="button" aria-label="منو" className="grid size-10 place-items-center rounded-xl text-ink hover:bg-ink/5 lg:hidden">
           <Menu className="size-5" />
         </button>
       </DialogPrimitive.Trigger>

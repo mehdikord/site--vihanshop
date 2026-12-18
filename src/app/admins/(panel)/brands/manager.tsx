@@ -27,24 +27,24 @@ export function BrandsManager({ rows }: { rows: BrandRow[] }) {
 
   return (
     <>
-      <PageHeader
+      <PageHeader tour="brands"
         title="برندها"
         description="برند سازنده‌ی محصولات؛ در صفحه‌ی هر محصول نمایش داده می‌شود."
         actions={
-          <Button onClick={() => setEditing("new")}>
+          <Button tour="new-brand" onClick={() => setEditing("new")}>
             <Plus /> برند جدید
           </Button>
         }
       />
       <Card>
         <div className="flex justify-end border-b border-border/70 p-4">
-          <SearchBox placeholder="جستجوی برند…" />
+          <SearchBox tour="brand-search" placeholder="جستجوی برند…" />
         </div>
         {rows.length === 0 ? (
-          <EmptyState icon={Award} title="هنوز برندی ثبت نشده" description="برندها اختیاری هستند؛ در صورت نیاز اولین برند را اضافه کنید." />
+          <EmptyState tour="brand-list" icon={Award} title="هنوز برندی ثبت نشده" description="برندها اختیاری هستند؛ در صورت نیاز اولین برند را اضافه کنید." />
         ) : (
           <Table>
-            <thead>
+            <thead data-tour="brand-list">
               <tr>
                 <Th>برند</Th>
                 <Th className="text-center">محصولات</Th>
@@ -54,8 +54,8 @@ export function BrandsManager({ rows }: { rows: BrandRow[] }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((b) => (
-                <Tr key={b.id}>
+              {rows.map((b, i) => (
+                <Tr tour={i === 0 ? "brand-row" : undefined} key={b.id}>
                   <Td>
                     <div className="flex items-center gap-3">
                       <Thumb src={b.logo?.url} />
@@ -69,15 +69,15 @@ export function BrandsManager({ rows }: { rows: BrandRow[] }) {
                       </div>
                     </div>
                   </Td>
-                  <Td className="text-center font-bold">{toFa(b.productsCount)}</Td>
+                  <Td tour={i === 0 ? "brand-products" : undefined} className="text-center font-bold">{toFa(b.productsCount)}</Td>
                   <Td className="text-center text-muted-foreground">{toFa(b.sortOrder)}</Td>
-                  <Td>
+                  <Td tour={i === 0 ? "brand-status" : undefined}>
                     <div className="flex items-center gap-2">
                       <Switch checked={b.isActive} disabled={toggle.pending} onChange={(v) => toggle.run(() => toggleBrandAction(b.id, v))} />
                       <Badge tone={b.isActive ? "success" : "neutral"}>{b.isActive ? "فعال" : "غیرفعال"}</Badge>
                     </div>
                   </Td>
-                  <Td>
+                  <Td tour={i === 0 ? "brand-actions" : undefined}>
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="icon-sm" aria-label={`ویرایش ${b.name}`} onClick={() => setEditing(b)}>
                         <Pencil />
@@ -142,22 +142,22 @@ function BrandDialog({ editing, onClose, nextOrder }: { editing: BrandRow | "new
         }}
       >
         <div className="space-y-4">
-          <Field label="نام برند" required error={errors.name}>
+          <Field tour="brand-name" label="نام برند" required error={errors.name}>
             <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus aria-invalid={!!errors.name} />
           </Field>
-          <SlugField source={name} value={slug} onChange={setSlug} touched={slugTouched} onTouched={() => setSlugTouched(true)} error={errors.slug} />
-          <Field label="توضیحات" error={errors.description}>
+          <SlugField tour="brand-slug" source={name} value={slug} onChange={setSlug} touched={slugTouched} onTouched={() => setSlugTouched(true)} error={errors.slug} />
+          <Field tour="brand-description" label="توضیحات" error={errors.description}>
             <Textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} />
           </Field>
-          <Field label="ترتیب نمایش" error={errors.sortOrder}>
+          <Field tour="brand-order" label="ترتیب نمایش" error={errors.sortOrder}>
             <Input type="number" min={0} max={100000} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} dir="ltr" className="w-32" />
           </Field>
         </div>
         <div className="space-y-4">
-          <Field label="لوگو">
+          <Field tour="brand-logo" label="لوگو">
             <ImageField value={logo} onChange={setLogo} aspect="aspect-square" placeholder="انتخاب لوگو" />
           </Field>
-          <Switch checked={isActive} onChange={setIsActive} label="فعال" description="برند غیرفعال در صفحه محصول نمایش داده نمی‌شود." />
+          <Switch tour="brand-active" checked={isActive} onChange={setIsActive} label="فعال" description="برند غیرفعال در صفحه محصول نمایش داده نمی‌شود." />
         </div>
       </form>
     </Modal>

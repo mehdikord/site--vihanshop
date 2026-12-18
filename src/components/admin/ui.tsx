@@ -1,3 +1,4 @@
+import { TourButton, type TourId } from "./tour/tour-button";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -34,12 +35,12 @@ export const buttonClass = cva(
 
 export type ButtonVariants = VariantProps<typeof buttonClass>;
 
-export function Button({ className, variant, size, ...props }: React.ComponentProps<"button"> & ButtonVariants) {
-  return <button type="button" className={cn(buttonClass({ variant, size }), className)} {...props} />;
+export function Button({ tour, className, variant, size, ...props }: React.ComponentProps<"button"> & { tour?: string } & ButtonVariants) {
+  return <button type="button" data-tour={tour} className={cn(buttonClass({ variant, size }), className)} {...props} />;
 }
 
-export function LinkButton({ className, variant, size, ...props }: React.ComponentProps<typeof Link> & ButtonVariants) {
-  return <Link className={cn(buttonClass({ variant, size }), className)} {...props} />;
+export function LinkButton({ tour, className, variant, size, ...props }: React.ComponentProps<typeof Link> & { tour?: string } & ButtonVariants) {
+  return <Link data-tour={tour} className={cn(buttonClass({ variant, size }), className)} {...props} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -49,18 +50,18 @@ export function LinkButton({ className, variant, size, ...props }: React.Compone
 export const inputClass =
   "w-full rounded-xl border border-border bg-white px-3.5 text-sm text-ink outline-none transition placeholder:text-muted-foreground/70 hover:border-ink/20 focus:border-coral focus:ring-4 focus:ring-coral/15 disabled:cursor-not-allowed disabled:bg-muted aria-invalid:border-destructive/60 aria-invalid:focus:ring-destructive/15";
 
-export function Input({ className, ...props }: React.ComponentProps<"input">) {
-  return <input className={cn(inputClass, "h-11", className)} {...props} />;
+export function Input({ tour, className, ...props }: React.ComponentProps<"input"> & { tour?: string }) {
+  return <input data-tour={tour} className={cn(inputClass, "h-11", className)} {...props} />;
 }
 
-export function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
-  return <textarea className={cn(inputClass, "min-h-24 resize-y py-2.5 leading-7", className)} {...props} />;
+export function Textarea({ tour, className, ...props }: React.ComponentProps<"textarea"> & { tour?: string }) {
+  return <textarea data-tour={tour} className={cn(inputClass, "min-h-24 resize-y py-2.5 leading-7", className)} {...props} />;
 }
 
-export function NativeSelect({ className, children, ...props }: React.ComponentProps<"select">) {
+export function NativeSelect({ tour, className, children, ...props }: React.ComponentProps<"select"> & { tour?: string }) {
   return (
     <select
-      className={cn(
+      data-tour={tour} className={cn(
         inputClass,
         "h-11 cursor-pointer appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22none%22 stroke=%22%237b6f66%22 stroke-width=%222%22 viewBox=%220 0 24 24%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[length:16px] bg-[position:left_0.85rem_center] bg-no-repeat pe-3.5 ps-9",
         className,
@@ -73,6 +74,7 @@ export function NativeSelect({ className, children, ...props }: React.ComponentP
 }
 
 export function Field({
+  tour,
   label,
   htmlFor,
   error,
@@ -82,6 +84,7 @@ export function Field({
   children,
   action,
 }: {
+  tour?: string;
   label?: React.ReactNode;
   htmlFor?: string;
   error?: string;
@@ -92,7 +95,7 @@ export function Field({
   action?: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div data-tour={tour} className={cn("flex flex-col gap-1.5", className)}>
       {(label || action) && (
         <div className="flex items-center justify-between gap-2">
           {label && (
@@ -121,11 +124,13 @@ export function Field({
 /* ------------------------------------------------------------------ */
 
 export function PageHeader({
+  tour,
   title,
   description,
   actions,
   back,
 }: {
+  tour?: TourId;
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
@@ -133,7 +138,7 @@ export function PageHeader({
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
+      <div data-tour={tour ? "page-header" : undefined} className="min-w-0">
         {back && (
           <Link href={back.href} className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-muted-foreground transition hover:text-coral">
             <span aria-hidden>→</span> {back.label}
@@ -142,18 +147,23 @@ export function PageHeader({
         <h1 className="text-2xl font-black tracking-tight text-ink md:text-[1.75rem]">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {(tour || actions) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {tour && <TourButton tour={tour} />}
+          {actions}
+        </div>
+      )}
     </div>
   );
 }
 
-export function Card({ className, ...props }: React.ComponentProps<"section">) {
-  return <section className={cn("rounded-2xl border border-border/80 bg-white shadow-[0_1px_2px_rgba(31,25,21,0.04)]", className)} {...props} />;
+export function Card({ tour, className, ...props }: React.ComponentProps<"section"> & { tour?: string }) {
+  return <section data-tour={tour} className={cn("rounded-2xl border border-border/80 bg-white shadow-[0_1px_2px_rgba(31,25,21,0.04)]", className)} {...props} />;
 }
 
-export function CardHeader({ title, description, actions, className }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
+export function CardHeader({ tour, title, description, actions, className }: { tour?: string; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-start justify-between gap-3 border-b border-border/70 px-5 py-4", className)}>
+    <div data-tour={tour} className={cn("flex items-start justify-between gap-3 border-b border-border/70 px-5 py-4", className)}>
       <div>
         <h2 className="text-[0.95rem] font-extrabold text-ink">{title}</h2>
         {description && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p>}
@@ -179,18 +189,18 @@ const badgeTones = {
 
 export type BadgeTone = keyof typeof badgeTones;
 
-export function Badge({ tone = "neutral", className, children, dot }: { tone?: BadgeTone; className?: string; children: React.ReactNode; dot?: boolean }) {
+export function Badge({ tour, tone = "neutral", className, children, dot }: { tour?: string; tone?: BadgeTone; className?: string; children: React.ReactNode; dot?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.7rem] font-bold leading-none", badgeTones[tone], className)}>
+    <span data-tour={tour} className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[0.7rem] font-bold leading-none", badgeTones[tone], className)}>
       {dot && <span className="size-1.5 rounded-full bg-current" />}
       {children}
     </span>
   );
 }
 
-export function EmptyState({ icon: Icon, title, description, action }: { icon: React.ElementType; title: string; description?: string; action?: React.ReactNode }) {
+export function EmptyState({ tour, icon: Icon, title, description, action }: { tour?: string; icon: React.ElementType; title: string; description?: string; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-16 text-center">
+    <div data-tour={tour} className="flex flex-col items-center px-6 py-16 text-center">
       <span className="grid size-16 place-items-center rounded-2xl bg-sand/70 text-ink/60">
         <Icon className="size-7" strokeWidth={1.6} />
       </span>
@@ -202,24 +212,24 @@ export function EmptyState({ icon: Icon, title, description, action }: { icon: R
 }
 
 /** Table primitives with consistent density */
-export function Table({ className, ...props }: React.ComponentProps<"table">) {
+export function Table({ tour, className, ...props }: React.ComponentProps<"table"> & { tour?: string }) {
   return (
-    <div className="overflow-x-auto">
+    <div data-tour={tour} className="overflow-x-auto">
       <table className={cn("w-full min-w-[40rem] border-collapse text-sm", className)} {...props} />
     </div>
   );
 }
 
-export function Th({ className, ...props }: React.ComponentProps<"th">) {
-  return <th className={cn("whitespace-nowrap border-b border-border/70 bg-cream/60 px-4 py-3 text-start text-xs font-bold text-muted-foreground first:ps-5 last:pe-5", className)} {...props} />;
+export function Th({ tour, className, ...props }: React.ComponentProps<"th"> & { tour?: string }) {
+  return <th data-tour={tour} className={cn("whitespace-nowrap border-b border-border/70 bg-cream/60 px-4 py-3 text-start text-xs font-bold text-muted-foreground first:ps-5 last:pe-5", className)} {...props} />;
 }
 
-export function Td({ className, ...props }: React.ComponentProps<"td">) {
-  return <td className={cn("border-b border-border/50 px-4 py-3 align-middle first:ps-5 last:pe-5", className)} {...props} />;
+export function Td({ tour, className, ...props }: React.ComponentProps<"td"> & { tour?: string }) {
+  return <td data-tour={tour} className={cn("border-b border-border/50 px-4 py-3 align-middle first:ps-5 last:pe-5", className)} {...props} />;
 }
 
-export function Tr({ className, ...props }: React.ComponentProps<"tr">) {
-  return <tr className={cn("transition-colors last:[&>td]:border-b-0 hover:bg-cream/50", className)} {...props} />;
+export function Tr({ tour, className, ...props }: React.ComponentProps<"tr"> & { tour?: string }) {
+  return <tr data-tour={tour} className={cn("transition-colors last:[&>td]:border-b-0 hover:bg-cream/50", className)} {...props} />;
 }
 
 export function Thumb({ src, alt = "", className, sizes = "48px" }: { src?: string | null; alt?: string; className?: string; sizes?: string }) {

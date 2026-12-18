@@ -39,12 +39,12 @@ export function ReviewsList({ rows }: { rows: Row[] }) {
   const toggle = (id: number) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const allSelected = rows.length > 0 && selected.length === rows.length;
 
-  if (!rows.length) return <EmptyState icon={MessagesSquare} title="نظری پیدا نشد" description="نظرهای جدید مشتریان اینجا نمایش داده می‌شوند." />;
+  if (!rows.length) return <EmptyState tour="reviews-list" icon={MessagesSquare} title="نظری پیدا نشد" description="نظرهای جدید مشتریان اینجا نمایش داده می‌شوند." />;
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-cream/40 px-5 py-2.5">
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-muted-foreground">
+      <div data-tour="reviews-bulk" className="flex flex-wrap items-center gap-2 border-b border-border/70 bg-cream/40 px-5 py-2.5">
+        <label data-tour="reviews-select" className="flex cursor-pointer items-center gap-2 text-xs font-bold text-muted-foreground">
           <input type="checkbox" className="size-4 accent-coral" checked={allSelected} onChange={() => setSelected(allSelected ? [] : rows.map((r) => r.id))} />
           انتخاب همه
         </label>
@@ -65,12 +65,12 @@ export function ReviewsList({ rows }: { rows: Row[] }) {
         )}
       </div>
 
-      <ul className="divide-y divide-border/60">
-        {rows.map((r) => (
-          <li key={r.id} className={cn("flex gap-4 px-5 py-4 transition-colors", selected.includes(r.id) && "bg-coral/[0.03]")}>
+      <ul data-tour="reviews-list" className="divide-y divide-border/60">
+        {rows.map((r, i) => (
+          <li key={r.id} data-tour={i === 0 ? "review-row" : undefined} className={cn("flex gap-4 px-5 py-4 transition-colors", selected.includes(r.id) && "bg-coral/[0.03]")}>
             <input type="checkbox" className="mt-1 size-4 shrink-0 accent-coral" checked={selected.includes(r.id)} onChange={() => toggle(r.id)} aria-label="انتخاب نظر" />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <div data-tour={i === 0 ? "review-meta" : undefined} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="font-extrabold text-ink">{r.author}</span>
                 {r.verified && (
                   <span className="inline-flex items-center gap-1 text-[0.7rem] font-bold text-emerald-700">
@@ -82,7 +82,7 @@ export function ReviewsList({ rows }: { rows: Row[] }) {
                     <Star key={i} className={cn("size-3.5", i <= r.rating ? "fill-amber-400 text-amber-400" : "fill-ink/10 text-transparent")} />
                   ))}
                 </span>
-                <Badge tone={statusMeta[r.status].tone}>{statusMeta[r.status].label}</Badge>
+                <Badge tour={i === 0 ? "review-status" : undefined} tone={statusMeta[r.status].tone}>{statusMeta[r.status].label}</Badge>
                 <span className="text-xs text-muted-foreground">
                   {r.city && `${r.city} · `}
                   {faRelative(r.createdAt)}
@@ -97,8 +97,8 @@ export function ReviewsList({ rows }: { rows: Row[] }) {
                   {r.reply}
                 </div>
               )}
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Link href={`/admins/products/${r.product.id}`} className="flex min-w-0 items-center gap-2 rounded-lg bg-ink/[0.04] py-1 pe-3 ps-1 text-xs font-bold text-ink hover:bg-ink/[0.07]">
+              <div data-tour={i === 0 ? "review-actions" : undefined} className="mt-3 flex flex-wrap items-center gap-2">
+                <Link data-tour={i === 0 ? "review-product" : undefined} href={`/admins/products/${r.product.id}`} className="flex min-w-0 items-center gap-2 rounded-lg bg-ink/[0.04] py-1 pe-3 ps-1 text-xs font-bold text-ink hover:bg-ink/[0.07]">
                   <Thumb src={r.product.image} className="size-7 rounded-md" sizes="28px" />
                   <span className="truncate">{r.product.name}</span>
                 </Link>
@@ -113,10 +113,10 @@ export function ReviewsList({ rows }: { rows: Row[] }) {
                     <X /> رد
                   </Button>
                 )}
-                <Button size="sm" variant="ghost" onClick={() => setReplying(r)}>
+                <Button tour={i === 0 ? "review-reply" : undefined} size="sm" variant="ghost" onClick={() => setReplying(r)}>
                   <MessageSquareReply /> {r.reply ? "ویرایش پاسخ" : "پاسخ"}
                 </Button>
-                <Button size="icon-sm" variant="ghost" className="hover:text-destructive" aria-label="حذف نظر" onClick={() => setDeleting([r.id])}>
+                <Button tour={i === 0 ? "review-delete" : undefined} size="icon-sm" variant="ghost" className="hover:text-destructive" aria-label="حذف نظر" onClick={() => setDeleting([r.id])}>
                   <Trash2 />
                 </Button>
               </div>

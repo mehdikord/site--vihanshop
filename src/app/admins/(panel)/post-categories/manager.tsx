@@ -16,20 +16,21 @@ export function PostCategoriesManager({ rows }: { rows: Row[] }) {
   return (
     <>
       <PageHeader
+        tour="postCategories"
         title="دسته‌های وبلاگ"
         description="موضوع‌های وبلاگ؛ در صفحه‌ی وبلاگ به‌عنوان فیلتر نمایش داده می‌شوند."
         actions={
-          <Button onClick={() => setEditing("new")}>
+          <Button tour="new-post-category" onClick={() => setEditing("new")}>
             <Plus /> دسته‌بندی جدید
           </Button>
         }
       />
       <Card>
         {rows.length === 0 ? (
-          <EmptyState icon={FolderTree} title="هنوز دسته‌بندی‌ای ساخته نشده" description="برای مرتب کردن مقالات، دسته‌بندی بسازید." />
+          <EmptyState tour="post-categories-list" icon={FolderTree} title="هنوز دسته‌بندی‌ای ساخته نشده" description="برای مرتب کردن مقالات، دسته‌بندی بسازید." />
         ) : (
           <Table>
-            <thead>
+            <thead data-tour="post-categories-list">
               <tr>
                 <Th>نام</Th>
                 <Th>توضیحات</Th>
@@ -39,9 +40,9 @@ export function PostCategoriesManager({ rows }: { rows: Row[] }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <Tr key={r.id}>
-                  <Td>
+              {rows.map((r, i) => (
+                <Tr tour={i === 0 ? "post-category-row" : undefined} key={r.id}>
+                  <Td tour={i === 0 ? "post-category-name" : undefined}>
                     <button type="button" onClick={() => setEditing(r)} className="font-extrabold text-ink hover:text-coral">
                       {r.name}
                     </button>
@@ -50,13 +51,13 @@ export function PostCategoriesManager({ rows }: { rows: Row[] }) {
                     </p>
                   </Td>
                   <Td className="max-w-sm truncate text-muted-foreground">{r.description || "—"}</Td>
-                  <Td className="text-center">
+                  <Td tour={i === 0 ? "post-category-count" : undefined} className="text-center">
                     <Link href={`/admins/posts?category=${r.id}`} className="font-bold text-ink hover:text-coral">
                       {toFa(r.postsCount)}
                     </Link>
                   </Td>
                   <Td className="text-center text-muted-foreground">{toFa(r.sortOrder)}</Td>
-                  <Td>
+                  <Td tour={i === 0 ? "post-category-actions" : undefined}>
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="icon-sm" aria-label={`ویرایش ${r.name}`} onClick={() => setEditing(r)}>
                         <Pencil />
@@ -117,14 +118,14 @@ function CategoryDialog({ editing, onClose, nextOrder }: { editing: Row | "new" 
           run(() => savePostCategoryAction({ id: row?.id ?? "", name, slug: slugTouched ? slug : "", description, sortOrder }), { onSuccess: onClose });
         }}
       >
-        <Field label="نام" required error={errors.name}>
+        <Field tour="post-category-title" label="نام" required error={errors.name}>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus />
         </Field>
-        <SlugField source={name} value={slug} onChange={setSlug} touched={slugTouched} onTouched={() => setSlugTouched(true)} error={errors.slug} prefix="/blog?category=" />
-        <Field label="توضیحات" error={errors.description}>
+        <SlugField tour="post-category-slug" source={name} value={slug} onChange={setSlug} touched={slugTouched} onTouched={() => setSlugTouched(true)} error={errors.slug} prefix="/blog?category=" />
+        <Field tour="post-category-description" label="توضیحات" error={errors.description}>
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
         </Field>
-        <Field label="ترتیب نمایش" error={errors.sortOrder}>
+        <Field tour="post-category-order" label="ترتیب نمایش" error={errors.sortOrder}>
           <Input type="number" dir="ltr" min={0} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} />
         </Field>
       </form>

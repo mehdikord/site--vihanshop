@@ -6,14 +6,14 @@ import { ConfirmDialog, useAction } from "@/components/admin/controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { deleteProductAction, duplicateProductAction, setProductStatusAction } from "./actions";
 
-export function ProductRowActions({ id, name, status }: { id: number; name: string; status: "draft" | "published" }) {
+export function ProductRowActions({ id, name, status, tour }: { id: number; name: string; status: "draft" | "published"; tour?: string }) {
   const [confirm, setConfirm] = React.useState(false);
   const action = useAction();
   return (
     <>
       <DropdownMenu dir="rtl">
         <DropdownMenuTrigger asChild>
-          <button type="button" aria-label={`گزینه‌های ${name}`} className="grid size-8 place-items-center rounded-lg text-ink/60 hover:bg-ink/5 hover:text-ink">
+          <button data-tour={tour} type="button" aria-label={`گزینه‌های ${name}`} className="grid size-8 place-items-center rounded-lg text-ink/60 hover:bg-ink/5 hover:text-ink">
             <MoreVertical className="size-4" />
           </button>
         </DropdownMenuTrigger>

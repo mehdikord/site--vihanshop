@@ -1,3 +1,4 @@
+import { TourButton } from "@/components/admin/tour/tour-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, ArrowUpLeft, Banknote, Mail, MessagesSquare, Package, Plus, ShoppingCart, Upload, PenSquare } from "lucide-react";
@@ -75,18 +76,19 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div data-tour="page-header">
           <p className="text-sm font-semibold text-muted-foreground">{new Intl.DateTimeFormat("fa-IR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now)}</p>
           <h1 className="mt-1 text-2xl font-black tracking-tight text-ink md:text-[1.75rem]">نمای کلی فروشگاه</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <LinkButton href="/admins/products/new">
+          <TourButton tour="dashboard" />
+          <LinkButton tour="add-product" href="/admins/products/new">
             <Plus /> محصول جدید
           </LinkButton>
-          <LinkButton href="/admins/media" variant="outline">
+          <LinkButton tour="upload" href="/admins/media" variant="outline">
             <Upload /> آپلود رسانه
           </LinkButton>
-          <LinkButton href="/admins/posts/new" variant="outline" className="hidden sm:inline-flex">
+          <LinkButton tour="add-post" href="/admins/posts/new" variant="outline" className="hidden sm:inline-flex">
             <PenSquare /> نوشته جدید
           </LinkButton>
         </div>
@@ -94,9 +96,10 @@ export default async function DashboardPage() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {kpis.map((k) => (
+        {kpis.map((k, i) => (
           <Link
             key={k.label}
+            data-tour={`kpi-${i}`}
             href={k.href}
             className={
               k.accent
@@ -121,7 +124,7 @@ export default async function DashboardPage() {
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         {/* revenue */}
-        <Card>
+        <Card tour="revenue">
           <CardHeader
             title="فروش ۱۴ روز اخیر"
             description={`${formatNumber(periodTotal)} تومان از ${toFa(periodCount)} سفارش (بدون سفارش‌های لغوشده)`}
@@ -156,7 +159,7 @@ export default async function DashboardPage() {
         </Card>
 
         {/* low stock */}
-        <Card>
+        <Card tour="low">
           <CardHeader
             title="موجودی رو به اتمام"
             description={`محصولات با موجودی ${toFa(settings.shop.lowStockThreshold)} عدد یا کمتر`}
@@ -170,8 +173,8 @@ export default async function DashboardPage() {
             <p className="px-5 py-10 text-center text-sm text-muted-foreground">موجودی همه‌ی محصولات کافی است.</p>
           ) : (
             <ul className="divide-y divide-border/60">
-              {lowStock.map((p) => (
-                <li key={String(p.id)}>
+              {lowStock.map((p, i) => (
+                <li data-tour={i === 0 ? "lowStock-row" : undefined} key={String(p.id)}>
                   <Link href={`/admins/products/${p.id}`} className="flex items-center gap-3 px-5 py-2.5 transition hover:bg-cream/50">
                     <Thumb src={mediaUrl(p.images[0]?.media.path)} className="size-10" />
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{p.name}</span>
@@ -186,7 +189,7 @@ export default async function DashboardPage() {
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
         {/* recent orders */}
-        <Card>
+        <Card tour="recent">
           <CardHeader
             title="آخرین سفارش‌ها"
             actions={
@@ -199,8 +202,8 @@ export default async function DashboardPage() {
             <p className="px-5 py-12 text-center text-sm text-muted-foreground">هنوز سفارشی ثبت نشده است.</p>
           ) : (
             <ul className="divide-y divide-border/60">
-              {recentOrders.map((o) => (
-                <li key={String(o.id)}>
+              {recentOrders.map((o, i) => (
+                <li data-tour={i === 0 ? "recentOrders-row" : undefined} key={String(o.id)}>
                   <Link href={`/admins/orders/${o.id}`} className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-5 py-3 transition hover:bg-cream/50 sm:grid-cols-[7rem_1fr_auto_auto]">
                     <span className="text-sm font-extrabold text-ink" dir="ltr">
                       {o.number}
@@ -209,7 +212,7 @@ export default async function DashboardPage() {
                       {o.firstName} {o.lastName} <span className="text-xs text-muted-foreground">· {faRelative(o.createdAt)}</span>
                     </span>
                     <span className="text-sm font-bold text-ink">{formatNumber(o.total)} ت</span>
-                    <span className="order-4 justify-self-end sm:order-none">
+                    <span data-tour={i === 0 ? "recent-status" : undefined} className="order-4 justify-self-end sm:order-none">
                       <Badge tone={orderStatusMeta[o.status].tone} dot>
                         {orderStatusMeta[o.status].label}
                       </Badge>
@@ -222,7 +225,7 @@ export default async function DashboardPage() {
         </Card>
 
         {/* messages */}
-        <Card>
+        <Card tour="unread">
           <CardHeader
             title="پیام‌های خوانده‌نشده"
             actions={
@@ -238,8 +241,8 @@ export default async function DashboardPage() {
             </div>
           ) : (
             <ul className="divide-y divide-border/60">
-              {recentMessages.map((m) => (
-                <li key={String(m.id)}>
+              {recentMessages.map((m, i) => (
+                <li data-tour={i === 0 ? "recentMessages-row" : undefined} key={String(m.id)}>
                   <Link href={`/admins/messages?open=${m.id}`} className="flex items-center gap-3 px-5 py-3 transition hover:bg-cream/50">
                     <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sand text-sm font-black text-ink">{m.name.charAt(0)}</span>
                     <span className="min-w-0 flex-1">

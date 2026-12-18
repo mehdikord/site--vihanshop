@@ -91,10 +91,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader
+        tour="products"
         title="محصولات"
         description="فهرست همه‌ی محصولات فروشگاه با قیمت، موجودی و وضعیت انتشار."
         actions={
-          <LinkButton href="/admins/products/new">
+          <LinkButton tour="new-product" href="/admins/products/new">
             <Plus /> محصول جدید
           </LinkButton>
         }
@@ -102,6 +103,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       <Card>
         <div className="flex flex-wrap items-center gap-3 border-b border-border/70 p-4">
           <TabFilter
+            tour="products-status"
             param="status"
             options={[
               { value: "", label: "همه", count: countOf("published") + countOf("draft") },
@@ -110,8 +112,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             ]}
           />
           <span className="flex-1" />
-          <FilterSelect param="category" label="دسته‌بندی" allLabel="همه دسته‌ها" options={categories.map((c) => ({ value: String(c.id), label: c.name }))} />
+          <FilterSelect tour="products-category" param="category" label="دسته‌بندی" allLabel="همه دسته‌ها" options={categories.map((c) => ({ value: String(c.id), label: c.name }))} />
           <FilterSelect
+            tour="products-stock"
             param="stock"
             label="موجودی"
             allLabel="همه موجودی‌ها"
@@ -122,6 +125,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             ]}
           />
           <FilterSelect
+            tour="products-flag"
             param="flag"
             label="برچسب"
             allLabel="همه برچسب‌ها"
@@ -133,6 +137,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             ]}
           />
           <FilterSelect
+            tour="products-sort"
             param="sort"
             label="مرتب‌سازی"
             allLabel="جدیدترین"
@@ -144,11 +149,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               { value: "sold", label: "پرفروش‌ترین" },
             ]}
           />
-          <SearchBox placeholder="نام، کد کالا یا نامک…" />
+          <SearchBox tour="products-search" placeholder="نام، کد کالا یا نامک…" />
         </div>
 
         {rows.length === 0 ? (
           <EmptyState
+            tour="products-empty"
             icon={Package}
             title="محصولی پیدا نشد"
             description={q || status || stock || flag || category ? "فیلترها را تغییر دهید یا جستجوی دیگری انجام دهید." : "اولین محصول فروشگاه را اضافه کنید."}
@@ -160,7 +166,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           />
         ) : (
           <Table className="min-w-[56rem]">
-            <thead>
+            <thead data-tour="products-list">
               <tr>
                 <Th>محصول</Th>
                 <Th>دسته‌بندی</Th>
@@ -173,9 +179,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </tr>
             </thead>
             <tbody>
-              {rows.map((p) => (
-                <Tr key={String(p.id)}>
-                  <Td>
+              {rows.map((p, i) => (
+                <Tr tour={i === 0 ? "product-row" : undefined} key={String(p.id)}>
+                  <Td tour={i === 0 ? "product-name" : undefined}>
                     <div className="flex items-center gap-3">
                       <Thumb src={productImageUrl(p.images[0]?.media.path)} />
                       <div className="min-w-0 max-w-72">
@@ -193,7 +199,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                     </div>
                   </Td>
                   <Td className="text-muted-foreground">{p.category.name}</Td>
-                  <Td>
+                  <Td tour={i === 0 ? "product-price" : undefined}>
                     <span className="font-bold text-ink">{formatNumber(p.finalPrice)}</span>
                     {p.discountPercent > 0 && (
                       <span className="ms-1.5 text-xs text-muted-foreground">
@@ -201,23 +207,24 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                       </span>
                     )}
                   </Td>
-                  <Td className="text-center">
+                  <Td tour={i === 0 ? "product-stock" : undefined} className="text-center">
                     {isSampleSku(p.sku) ? "—" : p.stock === 0 ? <Badge tone="danger">ناموجود</Badge> : p.stock <= low ? <Badge tone="warning">{toFa(p.stock)}</Badge> : <span className="font-bold">{toFa(p.stock)}</span>}
                   </Td>
-                  <Td className="text-center text-muted-foreground">{toFa(p.soldCount)}</Td>
-                  <Td>
+                  <Td tour={i === 0 ? "product-sold" : undefined} className="text-center text-muted-foreground">{toFa(p.soldCount)}</Td>
+                  <Td tour={i === 0 ? "product-status" : undefined}>
                     <Badge tone={p.status === "published" ? "success" : "neutral"} dot>
                       {p.status === "published" ? "منتشرشده" : "پیش‌نویس"}
                     </Badge>
                   </Td>
                   <Td className="whitespace-nowrap text-xs text-muted-foreground">{faRelative(p.updatedAt)}</Td>
-                  <Td>
+                  <Td tour={i === 0 ? "product-actions" : undefined}>
                     <div className="flex items-center justify-end gap-1">
                       <LinkButton href={`/admins/products/${p.id}`} variant="ghost" size="icon-sm" aria-label={`ویرایش ${p.name}`}>
                         <Pencil />
                       </LinkButton>
                       {p.status === "published" && (
                         <a
+                          data-tour={i === 0 ? "product-view" : undefined}
                           href={`/products/${p.slug}`}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -228,7 +235,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
                           <ExternalLink className="size-4" />
                         </a>
                       )}
-                      <ProductRowActions id={Number(p.id)} name={p.name} status={p.status} />
+                      <ProductRowActions tour={i === 0 ? "product-options" : undefined} id={Number(p.id)} name={p.name} status={p.status} />
                     </div>
                   </Td>
                 </Tr>
@@ -236,7 +243,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             </tbody>
           </Table>
         )}
-        <Pagination basePath="/admins/products" params={params} page={page} perPage={PER_PAGE} total={total} />
+        <Pagination tour="pagination" basePath="/admins/products" params={params} page={page} perPage={PER_PAGE} total={total} />
       </Card>
     </>
   );

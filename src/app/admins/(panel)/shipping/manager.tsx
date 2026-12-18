@@ -15,7 +15,7 @@ export function ShippingManager({ rows, freeThreshold }: { rows: Row[]; freeThre
   const toggle = useAction();
   return (
     <>
-      <PageHeader
+      <PageHeader tour="shipping"
         title="روش‌های ارسال"
         description={
           freeThreshold > 0 ? (
@@ -31,17 +31,17 @@ export function ShippingManager({ rows, freeThreshold }: { rows: Row[]; freeThre
           )
         }
         actions={
-          <Button onClick={() => setEditing("new")}>
+          <Button tour="new-shipping" onClick={() => setEditing("new")}>
             <Plus /> روش ارسال جدید
           </Button>
         }
       />
       <Card>
         {rows.length === 0 ? (
-          <EmptyState icon={Truck} title="هیچ روش ارسالی تعریف نشده" description="بدون روش ارسال فعال، امکان ثبت سفارش وجود ندارد." />
+          <EmptyState tour="shipping-list" icon={Truck} title="هیچ روش ارسالی تعریف نشده" description="بدون روش ارسال فعال، امکان ثبت سفارش وجود ندارد." />
         ) : (
           <Table>
-            <thead>
+            <thead data-tour="shipping-list">
               <tr>
                 <Th>روش ارسال</Th>
                 <Th>هزینه (تومان)</Th>
@@ -52,9 +52,9 @@ export function ShippingManager({ rows, freeThreshold }: { rows: Row[]; freeThre
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
-                <Tr key={r.id}>
-                  <Td>
+              {rows.map((r, i) => (
+                <Tr tour={i === 0 ? "shipping-row" : undefined} key={r.id}>
+                  <Td tour={i === 0 ? "shipping-name" : undefined}>
                     <p className="font-extrabold text-ink">{r.title}</p>
                     <p className="text-xs text-muted-foreground">
                       <span dir="ltr">{r.code}</span>
@@ -64,13 +64,13 @@ export function ShippingManager({ rows, freeThreshold }: { rows: Row[]; freeThre
                   <Td className="font-bold">{r.price ? formatNumber(r.price) : "رایگان"}</Td>
                   <Td className="text-muted-foreground">{r.eta || "—"}</Td>
                   <Td className="text-center">{toFa(r.ordersCount)}</Td>
-                  <Td>
+                  <Td tour={i === 0 ? "shipping-status" : undefined}>
                     <div className="flex items-center gap-2">
                       <Switch checked={r.isActive} disabled={toggle.pending} onChange={(v) => toggle.run(() => toggleShippingAction(r.id, v))} />
                       <Badge tone={r.isActive ? "success" : "neutral"}>{r.isActive ? "فعال" : "غیرفعال"}</Badge>
                     </div>
                   </Td>
-                  <Td>
+                  <Td tour={i === 0 ? "shipping-actions" : undefined}>
                     <div className="flex justify-end gap-1">
                       <Button variant="ghost" size="icon-sm" aria-label={`ویرایش ${r.title}`} onClick={() => setEditing(r)}>
                         <Pencil />
@@ -136,13 +136,13 @@ function ShippingDialog({ editing, onClose, nextOrder }: { editing: Row | "new" 
           run(() => saveShippingAction({ id: row?.id ?? "", ...f }), { onSuccess: onClose });
         }}
       >
-        <Field label="عنوان" required error={errors.title} className="sm:col-span-2">
+        <Field tour="shipping-title" label="عنوان" required error={errors.title} className="sm:col-span-2">
           <Input value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={100} autoFocus placeholder="مثلاً پست پیشتاز" />
         </Field>
-        <Field label="کد (انگلیسی)" required error={errors.code} hint="برای آیکن: post، tipax یا courier">
+        <Field tour="shipping-code" label="کد (انگلیسی)" required error={errors.code} hint="برای آیکن: post، tipax یا courier">
           <Input dir="ltr" value={f.code} onChange={(e) => set("code", e.target.value.toLowerCase())} maxLength={40} placeholder="post" />
         </Field>
-        <Field label="هزینه (تومان)" required error={errors.price}>
+        <Field tour="shipping-price" label="هزینه (تومان)" required error={errors.price}>
           <Input
             dir="ltr"
             inputMode="numeric"
@@ -150,16 +150,16 @@ function ShippingDialog({ editing, onClose, nextOrder }: { editing: Row | "new" 
             onChange={(e) => set("price", Math.min(100_000_000, Number(toEn(e.target.value).replace(/\D/g, "")) || 0))}
           />
         </Field>
-        <Field label="توضیح کوتاه" error={errors.description} className="sm:col-span-2">
+        <Field tour="shipping-description" label="توضیح کوتاه" error={errors.description} className="sm:col-span-2">
           <Input value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={255} placeholder="مثلاً ارسال به سراسر کشور" />
         </Field>
-        <Field label="زمان تحویل" error={errors.eta}>
+        <Field tour="shipping-eta" label="زمان تحویل" error={errors.eta}>
           <Input value={f.eta} onChange={(e) => set("eta", e.target.value)} maxLength={100} placeholder="مثلاً ۲ تا ۴ روز کاری" />
         </Field>
-        <Field label="ترتیب نمایش" error={errors.sortOrder}>
+        <Field tour="shipping-order" label="ترتیب نمایش" error={errors.sortOrder}>
           <Input type="number" dir="ltr" min={0} value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} />
         </Field>
-        <Switch className="sm:col-span-2" checked={f.isActive} onChange={(v) => set("isActive", v)} label="فعال" description="فقط روش‌های فعال در صفحه‌ی تکمیل خرید نمایش داده می‌شوند." />
+        <Switch tour="shipping-active" className="sm:col-span-2" checked={f.isActive} onChange={(v) => set("isActive", v)} label="فعال" description="فقط روش‌های فعال در صفحه‌ی تکمیل خرید نمایش داده می‌شوند." />
       </form>
     </Modal>
   );

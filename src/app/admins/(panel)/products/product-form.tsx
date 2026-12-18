@@ -132,6 +132,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
       noValidate
     >
       <PageHeader
+        tour={form.id ? undefined : "newProduct"}
         back={{ href: "/admins/products", label: "محصولات" }}
         title={form.id ? form.name || "ویرایش محصول" : "محصول جدید"}
         description={
@@ -160,7 +161,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                 <ExternalLink className="size-4" /> مشاهده در سایت
               </a>
             )}
-            <Button type="submit" disabled={save.pending}>
+            <Button tour="product-save-header" type="submit" disabled={save.pending}>
               {save.pending ? <Loader2 className="animate-spin" /> : <Save />}
               ذخیره
             </Button>
@@ -169,7 +170,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
       />
 
       {firstError && (
-        <div role="alert" className="mb-5 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm font-semibold text-destructive">
+        <div data-tour="product-errors" role="alert" className="mb-5 rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm font-semibold text-destructive">
           {save.errors[firstError]}
           {Object.keys(errors).length > 1 && ` (و ${toFa(Object.keys(errors).length - 1)} خطای دیگر)`}
         </div>
@@ -181,10 +182,11 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
           <Card>
             <CardHeader title="اطلاعات اصلی" />
             <div className="space-y-4 p-5">
-              <Field label="نام محصول" required error={errors.name}>
+              <Field tour="product-name" label="نام محصول" required error={errors.name}>
                 <Input value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={200} aria-invalid={!!errors.name} placeholder="مثلاً ماگ سرامیکی دست‌ساز رُز" />
               </Field>
               <SlugField
+                tour="product-slug"
                 source={form.name}
                 value={form.slug}
                 onChange={(v) => set("slug", v)}
@@ -193,16 +195,16 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                 error={errors.slug}
                 prefix="/products/"
               />
-              <Field label="توضیح کوتاه" hint="زیر نام محصول و در نتایج جستجو نمایش داده می‌شود." error={errors.shortDescription}>
+              <Field tour="product-short" label="توضیح کوتاه" hint="زیر نام محصول و در نتایج جستجو نمایش داده می‌شود." error={errors.shortDescription}>
                 <Textarea value={form.shortDescription} onChange={(e) => set("shortDescription", e.target.value)} maxLength={500} className="min-h-20" />
               </Field>
-              <Field label="معرفی کامل محصول" error={errors.description}>
+              <Field tour="product-description" label="معرفی کامل محصول" error={errors.description}>
                 <RichEditor value={form.description} onChange={(v) => set("description", v)} placeholder="داستان محصول، کاربردها، جنس و نکات نگهداری را بنویسید…" />
               </Field>
             </div>
           </Card>
 
-          <Card>
+          <Card tour="product-images">
             <CardHeader title="تصاویر" description="اولین تصویر، تصویر اصلی محصول است؛ برای تغییر ترتیب، تصاویر را بکشید." />
             <div className="p-5">
               <GalleryField value={form.images} onChange={(v) => set("images", v)} invalid={!!errors.images} />
@@ -213,7 +215,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
           <Card>
             <CardHeader title="قیمت و موجودی" />
             <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="قیمت (تومان)" required error={errors.price} className="lg:col-span-2">
+              <Field tour="product-price" label="قیمت (تومان)" required error={errors.price} className="lg:col-span-2">
                 <Input
                   inputMode="numeric"
                   dir="ltr"
@@ -223,7 +225,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                   placeholder="0"
                 />
               </Field>
-              <Field label="درصد تخفیف" error={errors.discountPercent}>
+              <Field tour="product-discount" label="درصد تخفیف" error={errors.discountPercent}>
                 <Input
                   inputMode="numeric"
                   dir="ltr"
@@ -233,7 +235,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                   placeholder="0"
                 />
               </Field>
-              <Field label="موجودی انبار" required error={errors.stock}>
+              <Field tour="product-stock" label="موجودی انبار" required error={errors.stock}>
                 <Input
                   inputMode="numeric"
                   dir="ltr"
@@ -242,7 +244,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                   aria-invalid={!!errors.stock}
                 />
               </Field>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl bg-cream/70 px-4 py-3 text-sm sm:col-span-2 lg:col-span-4">
+              <div data-tour="product-final" className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl bg-cream/70 px-4 py-3 text-sm sm:col-span-2 lg:col-span-4">
                 <span className="text-muted-foreground">قیمت نهایی:</span>
                 <b className="text-lg font-black text-ink">{formatNumber(final)} تومان</b>
                 {form.discountPercent > 0 && (
@@ -251,13 +253,13 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                   </span>
                 )}
               </div>
-              <Field label="کد کالا (SKU)" hint="خالی بگذارید تا خودکار ساخته شود" error={errors.sku} className="sm:col-span-2">
+              <Field tour="product-sku" label="کد کالا (SKU)" hint="خالی بگذارید تا خودکار ساخته شود" error={errors.sku} className="sm:col-span-2">
                 <Input dir="ltr" value={form.sku} readOnly={sample} onChange={(e) => set("sku", e.target.value.toUpperCase())} maxLength={64} placeholder="VH-0001" />
               </Field>
             </div>
           </Card>
 
-          <Card>
+          <Card tour="product-features">
             <CardHeader title="ویژگی‌های برجسته" description="فهرست کوتاهی که کنار دکمه‌ی خرید نمایش داده می‌شود." />
             <div className="p-5">
               <ListEditor
@@ -271,7 +273,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
             </div>
           </Card>
 
-          <Card>
+          <Card tour="product-specs">
             <CardHeader title="مشخصات فنی" description="ابعاد، وزن، جنس و… در تب «مشخصات» صفحه محصول." />
             <div className="p-5">
               <SpecsEditor items={form.specs} onChange={(v) => set("specs", v)} errors={errors} />
@@ -279,6 +281,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
           </Card>
 
           <SeoFields
+            tour="seo"
             title={form.metaTitle}
             description={form.metaDescription}
             onTitle={(v) => set("metaTitle", v)}
@@ -302,19 +305,19 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                   {!form.stock && " محصول بدون موجودی قابل خرید نیست."}
                 </p>
               )}
-              <Field label="وضعیت">
+              <Field tour="product-status" label="وضعیت">
                 <NativeSelect value={form.status} onChange={(e) => set("status", e.target.value as ProductFormData["status"])}>
                   <option value="published">منتشرشده — در فروشگاه نمایش داده می‌شود</option>
                   <option value="draft">پیش‌نویس — مخفی از فروشگاه</option>
                 </NativeSelect>
               </Field>
-              <div className="flex gap-2">
+              <div data-tour="product-save" className="flex gap-2">
                 <Button type="submit" className="flex-1" disabled={save.pending}>
                   {save.pending ? <Loader2 className="animate-spin" /> : <Save />}
                   ذخیره
                 </Button>
                 {form.status === "draft" && (
-                  <Button variant="dark" disabled={save.pending} onClick={() => submit("published")}>
+                  <Button tour="product-publish" variant="dark" disabled={save.pending} onClick={() => submit("published")}>
                     ذخیره و انتشار
                   </Button>
                 )}
@@ -326,7 +329,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
           <Card>
             <CardHeader title="دسته‌بندی و ویژگی‌ها" />
             <div className="space-y-4 p-5">
-              <Field label="دسته‌بندی" required error={errors.categoryId}>
+              <Field tour="product-category" label="دسته‌بندی" required error={errors.categoryId}>
                 <NativeSelect value={form.categoryId ?? ""} onChange={(e) => set("categoryId", e.target.value ? Number(e.target.value) : null)} aria-invalid={!!errors.categoryId}>
                   <option value="">انتخاب کنید…</option>
                   {options.categories.map((c) => (
@@ -336,7 +339,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                   ))}
                 </NativeSelect>
               </Field>
-              <Field label="برند" error={errors.brandId} action={<ManageLink href="/admins/brands" />}>
+              <Field tour="product-brand" label="برند" error={errors.brandId} action={<ManageLink href="/admins/brands" />}>
                 <NativeSelect value={form.brandId ?? ""} onChange={(e) => set("brandId", e.target.value ? Number(e.target.value) : null)}>
                   <option value="">بدون برند</option>
                   {options.brands.map((c) => (
@@ -346,7 +349,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                   ))}
                 </NativeSelect>
               </Field>
-              <Field label="رنگ" error={errors.colorId} action={<ManageLink href="/admins/attributes" />}>
+              <Field tour="product-color" label="رنگ" error={errors.colorId} action={<ManageLink href="/admins/attributes" />}>
                 <div className="flex items-center gap-2">
                   <span className="size-9 shrink-0 rounded-full border border-black/10" style={{ background: options.colors.find((c) => c.id === form.colorId)?.hex ?? "transparent" }} />
                   <NativeSelect value={form.colorId ?? ""} onChange={(e) => set("colorId", e.target.value ? Number(e.target.value) : null)}>
@@ -359,7 +362,7 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
                   </NativeSelect>
                 </div>
               </Field>
-              <Field label="جنس" error={errors.materialId} action={<ManageLink href="/admins/attributes" />}>
+              <Field tour="product-material" label="جنس" error={errors.materialId} action={<ManageLink href="/admins/attributes" />}>
                 <NativeSelect value={form.materialId ?? ""} onChange={(e) => set("materialId", e.target.value ? Number(e.target.value) : null)}>
                   <option value="">بدون جنس</option>
                   {options.materials.map((c) => (
@@ -375,11 +378,11 @@ export function ProductForm({ initial, options }: { initial: ProductFormData; op
           <Card>
             <CardHeader title="برچسب‌ها و پیشنهاد ویژه" />
             <div className="space-y-4 p-5">
-              <Switch checked={form.isNew} onChange={(v) => set("isNew", v)} label="محصول جدید" description="در بخش «تازه‌ها» صفحه اصلی" />
-              <Switch checked={form.isBestseller} onChange={(v) => set("isBestseller", v)} label="پرفروش" description="در بخش «پرفروش‌ها» صفحه اصلی" />
-              <Switch checked={form.isDeal} onChange={(v) => set("isDeal", v)} label="پیشنهاد شگفت‌انگیز" description="با زمان‌سنج در بخش شگفت‌انگیزها" />
+              <Switch tour="product-new" checked={form.isNew} onChange={(v) => set("isNew", v)} label="محصول جدید" description="در بخش «تازه‌ها» صفحه اصلی" />
+              <Switch tour="product-bestseller" checked={form.isBestseller} onChange={(v) => set("isBestseller", v)} label="پرفروش" description="در بخش «پرفروش‌ها» صفحه اصلی" />
+              <Switch tour="product-deal" checked={form.isDeal} onChange={(v) => set("isDeal", v)} label="پیشنهاد شگفت‌انگیز" description="با زمان‌سنج در بخش شگفت‌انگیزها" />
               {form.isDeal && (
-                <Field label="پایان پیشنهاد (به وقت تهران)" hint="خالی = بدون محدودیت زمانی" error={errors.dealEndsAt}>
+                <Field tour="product-deadline" label="پایان پیشنهاد (به وقت تهران)" hint="خالی = بدون محدودیت زمانی" error={errors.dealEndsAt}>
                   <Input type="datetime-local" dir="ltr" value={form.dealEndsAt} onChange={(e) => set("dealEndsAt", e.target.value)} />
                 </Field>
               )}
@@ -457,7 +460,7 @@ function ListEditor({
   return (
     <div className="space-y-2">
       {items.map((item, i) => (
-        <div key={i} className="flex items-center gap-1.5">
+        <div key={i} data-tour={i === 0 ? "product-feature-row" : undefined} className="flex items-center gap-1.5">
           <Input value={item} onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} maxLength={200} className="h-10" aria-invalid={!!errors[`${errorKey}.${i}`]} />
           <Button variant="ghost" size="icon-sm" disabled={i === 0} onClick={() => move(i, -1)} aria-label="بالا">
             <ArrowUp />
@@ -507,7 +510,7 @@ function SpecsEditor({ items, onChange, errors }: { items: { label: string; valu
         </div>
       )}
       {items.map((s, i) => (
-        <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2 sm:grid-cols-[12rem_1fr_auto]">
+        <div key={i} data-tour={i === 0 ? "product-spec-row" : undefined} className="grid grid-cols-[1fr_1fr_auto] gap-2 sm:grid-cols-[12rem_1fr_auto]">
           <Input value={s.label} onChange={(e) => update(i, { label: e.target.value })} maxLength={60} placeholder="مثلاً ابعاد" className="h-10" />
           <Input value={s.value} onChange={(e) => update(i, { value: e.target.value })} maxLength={200} placeholder="مثلاً ۱۲ × ۸ سانتی‌متر" className="h-10" />
           <div className="flex items-center">

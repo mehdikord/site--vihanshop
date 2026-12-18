@@ -90,6 +90,7 @@ export function PostForm({ initial, categories }: { initial: PostFormData; categ
       noValidate
     >
       <PageHeader
+        tour={form.id ? undefined : "newPost"}
         back={{ href: "/admins/posts", label: "مقالات" }}
         title={form.id ? form.title || "ویرایش مقاله" : "مقاله جدید"}
         description={
@@ -119,7 +120,7 @@ export function PostForm({ initial, categories }: { initial: PostFormData; categ
                 <ExternalLink className="size-4" /> مشاهده در سایت
               </a>
             )}
-            <Button type="submit" disabled={save.pending}>
+            <Button tour="post-save-header" type="submit" disabled={save.pending}>
               {save.pending ? <Loader2 className="animate-spin" /> : <Save />}
               ذخیره
             </Button>
@@ -138,7 +139,7 @@ export function PostForm({ initial, categories }: { initial: PostFormData; categ
         <div className="min-w-0 space-y-6">
           <Card>
             <div className="space-y-4 p-5">
-              <Field label="عنوان مقاله" required error={errors.title}>
+              <Field tour="post-title" label="عنوان مقاله" required error={errors.title}>
                 <Input
                   value={form.title}
                   onChange={(e) => set("title", e.target.value)}
@@ -148,17 +149,18 @@ export function PostForm({ initial, categories }: { initial: PostFormData; categ
                   placeholder="مثلاً ۵ نکته برای نگهداری ظروف سرامیکی"
                 />
               </Field>
-              <SlugField source={form.title} value={form.slug} onChange={(v) => set("slug", v)} touched={slugTouched} onTouched={() => setSlugTouched(true)} error={errors.slug} prefix="/blog/" />
-              <Field label="متن مقاله" required error={errors.content}>
+              <SlugField tour="post-slug" source={form.title} value={form.slug} onChange={(v) => set("slug", v)} touched={slugTouched} onTouched={() => setSlugTouched(true)} error={errors.slug} prefix="/blog/" />
+              <Field tour="post-content" label="متن مقاله" required error={errors.content}>
                 <RichEditor value={form.content} onChange={(v) => set("content", v)} placeholder="بنویسید… برای افزودن تصویر، جدول یا ویدیو از نوار ابزار استفاده کنید." minHeight="28rem" invalid={!!errors.content} />
               </Field>
-              <Field label="خلاصه" hint="در کارت مقاله و نتایج جستجو؛ اگر خالی باشد از ابتدای متن ساخته می‌شود." error={errors.excerpt}>
+              <Field tour="post-excerpt" label="خلاصه" hint="در کارت مقاله و نتایج جستجو؛ اگر خالی باشد از ابتدای متن ساخته می‌شود." error={errors.excerpt}>
                 <Textarea value={form.excerpt} onChange={(e) => set("excerpt", e.target.value)} maxLength={500} className="min-h-20" />
               </Field>
             </div>
           </Card>
 
           <SeoFields
+            tour="seo"
             title={form.metaTitle}
             description={form.metaDescription}
             onTitle={(v) => set("metaTitle", v)}
@@ -174,22 +176,22 @@ export function PostForm({ initial, categories }: { initial: PostFormData; categ
           <Card>
             <CardHeader title="انتشار" />
             <div className="space-y-4 p-5">
-              <Field label="وضعیت">
+              <Field tour="post-visibility" label="وضعیت">
                 <NativeSelect value={form.status} onChange={(e) => set("status", e.target.value as PostFormData["status"])}>
                   <option value="published">منتشرشده</option>
                   <option value="draft">پیش‌نویس — مخفی از سایت</option>
                 </NativeSelect>
               </Field>
-              <Field label="تاریخ انتشار (به وقت تهران)" hint="خالی = همین حالا. تاریخ آینده، مقاله را زمان‌بندی می‌کند." error={errors.publishedAt}>
+              <Field tour="post-date" label="تاریخ انتشار (به وقت تهران)" hint="خالی = همین حالا. تاریخ آینده، مقاله را زمان‌بندی می‌کند." error={errors.publishedAt}>
                 <Input type="datetime-local" dir="ltr" value={form.publishedAt} onChange={(e) => set("publishedAt", e.target.value)} />
               </Field>
               <div className="flex gap-2">
-                <Button type="submit" className="flex-1" disabled={save.pending}>
+                <Button tour="post-save" type="submit" className="flex-1" disabled={save.pending}>
                   {save.pending ? <Loader2 className="animate-spin" /> : <Save />}
                   ذخیره
                 </Button>
                 {form.status === "draft" && (
-                  <Button variant="dark" disabled={save.pending} onClick={() => submit("published")}>
+                  <Button tour="post-publish" variant="dark" disabled={save.pending} onClick={() => submit("published")}>
                     ذخیره و انتشار
                   </Button>
                 )}
@@ -201,10 +203,10 @@ export function PostForm({ initial, categories }: { initial: PostFormData; categ
           <Card>
             <CardHeader title="کاور و دسته‌بندی" />
             <div className="space-y-4 p-5">
-              <Field label="تصویر کاور" error={errors.coverId}>
+              <Field tour="post-cover" label="تصویر کاور" error={errors.coverId}>
                 <ImageField value={form.cover} onChange={(v) => set("cover", v)} aspect="aspect-[16/10]" invalid={!!errors.coverId} />
               </Field>
-              <Field label="دسته‌بندی" error={errors.postCategoryId}>
+              <Field tour="post-category" label="دسته‌بندی" error={errors.postCategoryId}>
                 <NativeSelect value={form.postCategoryId ?? ""} onChange={(e) => set("postCategoryId", e.target.value ? Number(e.target.value) : null)}>
                   <option value="">بدون دسته‌بندی</option>
                   {categories.map((c) => (

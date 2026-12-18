@@ -275,7 +275,7 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
     <div className={cn("relative flex min-h-0 flex-col", className)} {...dropHandlers}>
       {/* toolbar */}
       <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="مسیر پوشه" className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+        <nav data-tour={manage ? "media-path" : undefined} aria-label="مسیر پوشه" className="flex min-w-0 flex-1 items-center gap-1 text-sm">
           {listing.crumbs.map((c, i) => {
             const last = i === listing.crumbs.length - 1 && !query.q;
             return (
@@ -301,7 +301,7 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
           {loading && <Loader2 className="ms-1 size-4 animate-spin text-muted-foreground" />}
         </nav>
 
-        <div className="relative w-full sm:w-56">
+        <div data-tour={manage ? "media-search" : undefined} className="relative w-full sm:w-56">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
@@ -319,7 +319,7 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
         </div>
 
         {!onlyKind && (
-          <NativeSelect aria-label="نوع فایل" value={query.type} onChange={(e) => navigate({ type: e.target.value as Query["type"] })} className="h-9 w-auto text-xs">
+          <NativeSelect tour={manage ? "media-type" : undefined} aria-label="نوع فایل" value={query.type} onChange={(e) => navigate({ type: e.target.value as Query["type"] })} className="h-9 w-auto text-xs">
             <option value="">همه انواع</option>
             {(accept ?? (Object.keys(kindLabels) as MediaKind[])).map((k) => (
               <option key={k} value={k}>
@@ -328,21 +328,21 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
             ))}
           </NativeSelect>
         )}
-        <NativeSelect aria-label="مرتب‌سازی" value={query.sort} onChange={(e) => navigate({ sort: e.target.value as Query["sort"] })} className="h-9 w-auto text-xs">
+        <NativeSelect tour={manage ? "media-sort" : undefined} aria-label="مرتب‌سازی" value={query.sort} onChange={(e) => navigate({ sort: e.target.value as Query["sort"] })} className="h-9 w-auto text-xs">
           <option value="newest">جدیدترین</option>
           <option value="oldest">قدیمی‌ترین</option>
           <option value="name">نام فایل</option>
           <option value="size">حجم</option>
         </NativeSelect>
-        <Button variant="ghost" size="icon-sm" onClick={reload} aria-label="بارگذاری مجدد" title="بارگذاری مجدد">
+        <Button tour={manage ? "media-reload" : undefined} variant="ghost" size="icon-sm" onClick={reload} aria-label="بارگذاری مجدد" title="بارگذاری مجدد">
           <RefreshCw className={cn(loading && "animate-spin")} />
         </Button>
         {!query.q && (
-          <Button variant="outline" size="sm" className="h-9" onClick={() => setFolderDialog({ mode: "create" })}>
+          <Button tour={manage ? "new-folder" : undefined} variant="outline" size="sm" className="h-9" onClick={() => setFolderDialog({ mode: "create" })}>
             <FolderPlus /> پوشه جدید
           </Button>
         )}
-        <Button size="sm" className="h-9" onClick={() => fileInput.current?.click()}>
+        <Button tour={manage ? "media-upload" : undefined} size="sm" className="h-9" onClick={() => fileInput.current?.click()}>
           <UploadCloud /> آپلود فایل
         </Button>
         <input
@@ -361,7 +361,7 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
 
       {/* bulk bar */}
       {manage && selectedIds.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-ink px-3 py-2 text-sm text-white">
+        <div data-tour="media-bulk" className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-ink px-3 py-2 text-sm text-white">
           <span className="font-bold">{toFa(selectedIds.length)} فایل انتخاب شده</span>
           <span className="flex-1" />
           <Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setMoveOpen(true)}>
@@ -413,7 +413,7 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
 
       {/* content */}
       <div className="mt-3 flex min-h-0 flex-1 gap-4">
-        <div className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto transition-opacity", loading && "opacity-60")}>
+        <div data-tour={manage ? "media-list" : undefined} className={cn("min-h-0 min-w-0 flex-1 overflow-y-auto transition-opacity", loading && "opacity-60")}>
           {!loaded ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
               {Array.from({ length: 12 }, (_, i) => (
@@ -435,8 +435,9 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
           ) : (
             <>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
-                {listing.folders.map((f) => (
+                {listing.folders.map((f, i) => (
                   <FolderTile
+                    tour={manage && i === 0 ? "media-folder" : undefined}
                     key={`f-${f.id}`}
                     folder={f}
                     onOpen={() => {
@@ -447,8 +448,9 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
                     onDelete={() => setDeleteFolder(f)}
                   />
                 ))}
-                {listing.items.map((m) => (
+                {listing.items.map((m, i) => (
                   <FileTile
+                    tour={manage && i === 0 ? "media-file" : undefined}
                     key={m.id}
                     item={m}
                     manage={manage}
@@ -468,7 +470,7 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
               </div>
               {listing.page < listing.pageCount && (
                 <div className="mt-5 flex justify-center">
-                  <Button variant="outline" size="sm" disabled={loading} onClick={() => load(query, listing.page + 1, true)}>
+                  <Button tour={manage ? "media-more" : undefined} variant="outline" size="sm" disabled={loading} onClick={() => load(query, listing.page + 1, true)}>
                     {loading && <Loader2 className="animate-spin" />}
                     نمایش موارد بیشتر ({toFa(listing.total - listing.items.length)} فایل دیگر)
                   </Button>
@@ -508,6 +510,7 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
 
       {/* folder create / rename */}
       <FolderDialog
+        manage={manage}
         state={folderDialog}
         pending={folderAction.pending}
         errors={folderAction.errors}
@@ -586,9 +589,9 @@ export function MediaBrowser({ mode, initial, initialFolderId = null, multiple =
 /* Tiles                                                               */
 /* ------------------------------------------------------------------ */
 
-function FolderTile({ folder, onOpen, onRename, onDelete }: { folder: MediaFolderItem; onOpen: () => void; onRename: () => void; onDelete: () => void }) {
+function FolderTile({ tour, folder, onOpen, onRename, onDelete }: { tour?: string; folder: MediaFolderItem; onOpen: () => void; onRename: () => void; onDelete: () => void }) {
   return (
-    <div className="group relative">
+    <div data-tour={tour} className="group relative">
       <button
         type="button"
         onClick={onOpen}
@@ -644,6 +647,7 @@ export function MediaPreview({ item, className, sizes = "160px" }: { item: Pick<
 }
 
 function FileTile({
+  tour,
   item,
   manage,
   selected,
@@ -653,6 +657,7 @@ function FileTile({
   onToggle,
   onDoubleClick,
 }: {
+  tour?: string;
   item: MediaItem;
   manage: boolean;
   selected: boolean;
@@ -663,7 +668,7 @@ function FileTile({
   onDoubleClick: () => void;
 }) {
   return (
-    <div className={cn("group relative", disabled && "opacity-40")}>
+    <div data-tour={tour} className={cn("group relative", disabled && "opacity-40")}>
       <button
         type="button"
         onClick={onClick}
@@ -863,12 +868,14 @@ function DetailsPanel({
 /* ------------------------------------------------------------------ */
 
 function FolderDialog({
+  manage,
   state,
   pending,
   errors,
   onClose,
   onSubmit,
 }: {
+  manage: boolean;
   state: { mode: "create" } | { mode: "rename"; folder: MediaFolderItem } | null;
   pending: boolean;
   errors: Record<string, string>;
@@ -918,11 +925,11 @@ function FolderDialog({
           onSubmit(name.trim(), effectiveSlug);
         }}
       >
-        <Field label="نام پوشه" required error={errors.name}>
+        <Field tour={manage && creating ? "folder-name" : undefined} label="نام پوشه" required error={errors.name}>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus placeholder="مثلاً تصاویر محصولات" />
         </Field>
         {creating && (
-          <Field label="نشانی (انگلیسی)" required error={errors.slug} hint="فقط حروف کوچک انگلیسی، عدد و خط تیره">
+          <Field tour={manage ? "folder-slug" : undefined} label="نشانی (انگلیسی)" required error={errors.slug} hint="فقط حروف کوچک انگلیسی، عدد و خط تیره">
             <Input
               dir="ltr"
               value={effectiveSlug}

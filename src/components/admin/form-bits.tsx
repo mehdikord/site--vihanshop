@@ -1,5 +1,6 @@
 "use client";
 
+import { useTourActive } from "./tour/engine";
 import * as React from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { slugify } from "@/lib/slug";
@@ -8,6 +9,7 @@ import { Field, Input, Textarea } from "./ui";
 
 /** Slug input that follows the title until the editor types in it. */
 export function SlugField({
+  tour,
   source,
   value,
   onChange,
@@ -16,6 +18,7 @@ export function SlugField({
   touched,
   onTouched,
 }: {
+  tour?: string;
   source: string;
   value: string;
   onChange: (v: string) => void;
@@ -26,7 +29,7 @@ export function SlugField({
 }) {
   const shown = touched ? value : slugify(source);
   return (
-    <Field label="نامک (آدرس)" hint="به‌صورت خودکار از عنوان ساخته می‌شود؛ حروف فارسی و انگلیسی، عدد و خط تیره" error={error}>
+    <Field tour={tour} label="نامک (آدرس)" hint="به‌صورت خودکار از عنوان ساخته می‌شود؛ حروف فارسی و انگلیسی، عدد و خط تیره" error={error}>
       <div className="flex items-center overflow-hidden rounded-xl border border-border bg-white focus-within:border-coral focus-within:ring-4 focus-within:ring-coral/15">
         {prefix && (
           <span className="shrink-0 border-e border-border bg-cream/60 px-3 py-2.5 text-xs text-muted-foreground" dir="ltr">
@@ -52,6 +55,7 @@ export function SlugField({
 
 /** Collapsible SEO section with a live search-result preview. */
 export function SeoFields({
+  tour,
   title,
   description,
   onTitle,
@@ -62,6 +66,7 @@ export function SeoFields({
   errors = {},
   defaultOpen = false,
 }: {
+  tour?: string;
   title: string;
   description: string;
   onTitle: (v: string) => void;
@@ -72,12 +77,14 @@ export function SeoFields({
   errors?: Record<string, string>;
   defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = React.useState(defaultOpen || !!title || !!description);
+  const guided = useTourActive();
+  const [expanded, setOpen] = React.useState(defaultOpen || !!title || !!description);
+  const open = expanded || (!!tour && guided);
   const shownTitle = title || fallbackTitle || "عنوان صفحه";
   const shownDesc = description || fallbackDescription || "توضیحات صفحه در نتایج جستجو";
   return (
     <div className="rounded-xl border border-border">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-2 px-4 py-3 text-sm font-bold text-ink" aria-expanded={open}>
+      <button data-tour={tour} type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-2 px-4 py-3 text-sm font-bold text-ink" aria-expanded={open}>
         <span className="flex items-center gap-2">
           <Search className="size-4 text-coral" /> تنظیمات سئو
         </span>
@@ -92,10 +99,10 @@ export function SeoFields({
             <p className="mt-1 line-clamp-1 text-[0.95rem] font-bold text-[#1a0dab]">{shownTitle}</p>
             <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-ink/70">{shownDesc}</p>
           </div>
-          <Field label="عنوان سئو" hint={`${title.length.toLocaleString("fa-IR")} از ۶۰ کاراکتر پیشنهادی`} error={errors.metaTitle}>
+          <Field tour={tour && `${tour}-title`} label="عنوان سئو" hint={`${title.length.toLocaleString("fa-IR")} از ۶۰ کاراکتر پیشنهادی`} error={errors.metaTitle}>
             <Input value={title} onChange={(e) => onTitle(e.target.value)} maxLength={255} placeholder={fallbackTitle} />
           </Field>
-          <Field label="توضیحات سئو" hint={`${description.length.toLocaleString("fa-IR")} از ۱۶۰ کاراکتر پیشنهادی`} error={errors.metaDescription}>
+          <Field tour={tour && `${tour}-description`} label="توضیحات سئو" hint={`${description.length.toLocaleString("fa-IR")} از ۱۶۰ کاراکتر پیشنهادی`} error={errors.metaDescription}>
             <Textarea value={description} onChange={(e) => onDescription(e.target.value)} maxLength={500} className="min-h-20" placeholder={fallbackDescription} />
           </Field>
         </div>

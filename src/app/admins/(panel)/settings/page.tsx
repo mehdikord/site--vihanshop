@@ -13,7 +13,7 @@ export default async function SettingsPage() {
   const settings = await getSettings();
   return (
     <>
-      <PageHeader title="تنظیمات" description="اطلاعات فروشگاه، راه‌های تماس، شبکه‌های اجتماعی و قوانین سبد خرید." />
+      <PageHeader tour="settings" title="تنظیمات" description="اطلاعات فروشگاه، راه‌های تماس، شبکه‌های اجتماعی و قوانین سبد خرید." />
       <SettingsForms initial={settings} />
     </>
   );

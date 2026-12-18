@@ -18,14 +18,14 @@ export function AttributesManager({ colors, materials }: { colors: ColorRow[]; m
 
   return (
     <>
-      <PageHeader title="رنگ و جنس" description="ویژگی‌هایی که برای فیلتر محصولات در فروشگاه استفاده می‌شوند." />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+      <PageHeader tour="attributes" title="رنگ و جنس" description="ویژگی‌هایی که برای فیلتر محصولات در فروشگاه استفاده می‌شوند." />
+      <div className="grid gap-6 max-lg:in-[.driver-active]:grid-cols-1 lg:grid-cols-2">
+        <Card tour="color-list">
           <CardHeader
             title="رنگ‌ها"
             description="کد رنگ یا یک گرادیان (برای محصولات چندرنگ)"
             actions={
-              <Button size="sm" onClick={() => setEditing({ kind: "color", row: null })}>
+              <Button tour="new-color" size="sm" onClick={() => setEditing({ kind: "color", row: null })}>
                 <Plus /> رنگ جدید
               </Button>
             }
@@ -34,8 +34,8 @@ export function AttributesManager({ colors, materials }: { colors: ColorRow[]; m
             <EmptyState icon={Palette} title="رنگی ثبت نشده" />
           ) : (
             <ul className="divide-y divide-border/60">
-              {colors.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 px-5 py-3">
+              {colors.map((c, i) => (
+                <li data-tour={i === 0 ? "color-row" : undefined} key={c.id} className="flex items-center gap-3 px-5 py-3">
                   <span className="size-9 shrink-0 rounded-full border border-black/10 shadow-inner" style={{ background: SWATCH_RE.test(c.hex) ? c.hex : undefined }} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-extrabold text-ink">{c.name}</p>
@@ -44,10 +44,11 @@ export function AttributesManager({ colors, materials }: { colors: ColorRow[]; m
                     </p>
                   </div>
                   <span className="text-xs text-muted-foreground">{toFa(c.productsCount)} محصول</span>
-                  <Button variant="ghost" size="icon-sm" aria-label={`ویرایش ${c.name}`} onClick={() => setEditing({ kind: "color", row: c })}>
+                  <Button tour={i === 0 ? "color-edit" : undefined} variant="ghost" size="icon-sm" aria-label={`ویرایش ${c.name}`} onClick={() => setEditing({ kind: "color", row: c })}>
                     <Pencil />
                   </Button>
                   <DeleteButton
+                    tour={i === 0 ? "color-delete" : undefined}
                     action={() => deleteColorAction(c.id)}
                     title={`حذف رنگ «${c.name}»؟`}
                     description={c.productsCount ? `رنگ از ${toFa(c.productsCount)} محصول برداشته می‌شود.` : undefined}
@@ -62,12 +63,12 @@ export function AttributesManager({ colors, materials }: { colors: ColorRow[]; m
           )}
         </Card>
 
-        <Card>
+        <Card tour="material-list">
           <CardHeader
             title="جنس‌ها"
             description="جنس یا متریال اصلی محصول"
             actions={
-              <Button size="sm" onClick={() => setEditing({ kind: "material", row: null })}>
+              <Button tour="new-material" size="sm" onClick={() => setEditing({ kind: "material", row: null })}>
                 <Plus /> جنس جدید
               </Button>
             }
@@ -76,17 +77,18 @@ export function AttributesManager({ colors, materials }: { colors: ColorRow[]; m
             <EmptyState icon={Layers} title="جنسی ثبت نشده" />
           ) : (
             <ul className="divide-y divide-border/60">
-              {materials.map((m) => (
-                <li key={m.id} className="flex items-center gap-3 px-5 py-3">
+              {materials.map((m, i) => (
+                <li data-tour={i === 0 ? "material-row" : undefined} key={m.id} className="flex items-center gap-3 px-5 py-3">
                   <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sand/70 text-ink/60">
                     <Layers className="size-4" />
                   </span>
                   <p className="min-w-0 flex-1 text-sm font-extrabold text-ink">{m.name}</p>
                   <span className="text-xs text-muted-foreground">{toFa(m.productsCount)} محصول</span>
-                  <Button variant="ghost" size="icon-sm" aria-label={`ویرایش ${m.name}`} onClick={() => setEditing({ kind: "material", row: m })}>
+                  <Button tour={i === 0 ? "material-edit" : undefined} variant="ghost" size="icon-sm" aria-label={`ویرایش ${m.name}`} onClick={() => setEditing({ kind: "material", row: m })}>
                     <Pencil />
                   </Button>
                   <DeleteButton
+                    tour={i === 0 ? "material-delete" : undefined}
                     action={() => deleteMaterialAction(m.id)}
                     title={`حذف جنس «${m.name}»؟`}
                     description={m.productsCount ? `جنس از ${toFa(m.productsCount)} محصول برداشته می‌شود.` : undefined}
@@ -147,11 +149,11 @@ function AttributeDialog({ editing, onClose, nextOrder }: { editing: Editing; on
           run(() => (isColor ? saveColorAction({ id: row?.id ?? "", name, hex, sortOrder }) : saveMaterialAction({ id: row?.id ?? "", name, sortOrder })), { onSuccess: onClose });
         }}
       >
-        <Field label={isColor ? "نام رنگ" : "نام جنس"} required error={errors.name}>
+        <Field tour={isColor ? "color-name" : "material-name"} label={isColor ? "نام رنگ" : "نام جنس"} required error={errors.name}>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} autoFocus aria-invalid={!!errors.name} placeholder={isColor ? "مثلاً مرجانی" : "مثلاً سرامیک"} />
         </Field>
         {isColor && (
-          <Field label="کد رنگ" required error={errors.hex} hint="کد هگز یا گرادیان CSS، مثل linear-gradient(135deg,#f4502c,#ff9a6c)">
+          <Field tour="color-hex" label="کد رنگ" required error={errors.hex} hint="کد هگز یا گرادیان CSS، مثل linear-gradient(135deg,#f4502c,#ff9a6c)">
             <div className="flex items-center gap-2">
               <label className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-xl border border-border" style={{ background: SWATCH_RE.test(hex) ? hex : undefined }}>
                 <input type="color" value={simpleHex ? hex : "#f4502c"} onChange={(e) => setHex(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label="انتخاب رنگ" />
@@ -160,7 +162,7 @@ function AttributeDialog({ editing, onClose, nextOrder }: { editing: Editing; on
             </div>
           </Field>
         )}
-        <Field label="ترتیب نمایش" error={errors.sortOrder}>
+        <Field tour={isColor ? "color-order" : "material-order"} label="ترتیب نمایش" error={errors.sortOrder}>
           <Input type="number" min={0} max={100000} value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} dir="ltr" className="w-32" />
         </Field>
       </form>

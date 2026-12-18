@@ -14,18 +14,18 @@ export function ManagersManager({ rows, meId }: { rows: Row[]; meId: number }) {
   const revoke = useAction();
   return (
     <>
-      <PageHeader
+      <PageHeader tour="managers"
         title="مدیران"
         description="افرادی که به پنل مدیریت دسترسی دارند؛ ورود با شماره موبایل و رمز عبور."
         actions={
-          <Button onClick={() => setEditing("new")}>
+          <Button tour="new-manager" onClick={() => setEditing("new")}>
             <Plus /> مدیر جدید
           </Button>
         }
       />
       <Card>
         <Table className="min-w-[44rem]">
-          <thead>
+          <thead data-tour="managers-list">
             <tr>
               <Th>مدیر</Th>
               <Th>آخرین ورود</Th>
@@ -35,11 +35,11 @@ export function ManagersManager({ rows, meId }: { rows: Row[]; meId: number }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {rows.map((r, i) => {
               const self = r.id === meId;
               return (
-                <Tr key={r.id}>
-                  <Td>
+                <Tr tour={i === 0 ? "manager-row" : undefined} key={r.id}>
+                  <Td tour={i === 0 ? "manager-identity" : undefined}>
                     <div className="flex items-center gap-3">
                       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-sm font-black text-white">{r.name.trim().charAt(0) || "؟"}</span>
                       <div>
@@ -53,7 +53,7 @@ export function ManagersManager({ rows, meId }: { rows: Row[]; meId: number }) {
                       </div>
                     </div>
                   </Td>
-                  <Td className="text-xs text-muted-foreground">
+                  <Td tour={i === 0 ? "manager-login" : undefined} className="text-xs text-muted-foreground">
                     {r.lastLoginAt ? (
                       <>
                         {faRelative(r.lastLoginAt)}
@@ -67,16 +67,17 @@ export function ManagersManager({ rows, meId }: { rows: Row[]; meId: number }) {
                       "هرگز"
                     )}
                   </Td>
-                  <Td className="text-center font-bold">{toFa(r.sessions)}</Td>
-                  <Td>
+                  <Td tour={i === 0 ? "manager-sessions" : undefined} className="text-center font-bold">{toFa(r.sessions)}</Td>
+                  <Td tour={i === 0 ? "manager-status" : undefined}>
                     <Badge tone={r.isActive ? "success" : "neutral"} dot>
                       {r.isActive ? "فعال" : "غیرفعال"}
                     </Badge>
                   </Td>
-                  <Td>
+                  <Td tour={i === 0 ? "manager-actions" : undefined}>
                     <div className="flex justify-end gap-1">
                       {r.sessions > (self ? 1 : 0) && (
                         <Button
+                          tour={i === 0 ? "manager-revoke" : undefined}
                           variant="ghost"
                           size="icon-sm"
                           title={self ? "خروج از دستگاه‌های دیگر" : "خروج از همه‌ی دستگاه‌ها"}
@@ -92,6 +93,7 @@ export function ManagersManager({ rows, meId }: { rows: Row[]; meId: number }) {
                       </Button>
                       {!self && (
                         <DeleteButton
+                          tour={i === 0 ? "manager-delete" : undefined}
                           action={() => deleteManagerAction(r.id)}
                           title={`حذف مدیر «${r.name}»؟`}
                           description={r.posts ? `${toFa(r.posts)} مقاله‌ی این مدیر بدون نویسنده باقی می‌ماند. برای قطع موقت دسترسی، حساب را غیرفعال کنید.` : "برای قطع موقت دسترسی، حساب را غیرفعال کنید."}
@@ -109,7 +111,7 @@ export function ManagersManager({ rows, meId }: { rows: Row[]; meId: number }) {
           </tbody>
         </Table>
       </Card>
-      <p className="mt-4 flex items-start gap-2 text-xs leading-6 text-muted-foreground">
+      <p data-tour="manager-security" className="mt-4 flex items-start gap-2 text-xs leading-6 text-muted-foreground">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />
         تغییر رمز عبور یا غیرفعال کردن یک مدیر، او را بلافاصله از همه‌ی دستگاه‌ها خارج می‌کند. رمزها به‌صورت هش‌شده (bcrypt) ذخیره می‌شوند.
       </p>
@@ -153,14 +155,14 @@ function ManagerDialog({ editing, self, onClose }: { editing: Row | "new" | null
           run(() => saveManagerAction({ id: row?.id ?? "", name, phone, password, isActive }), { onSuccess: onClose });
         }}
       >
-        <Field label="نام و نام خانوادگی" required error={errors.name}>
+        <Field tour="manager-name" label="نام و نام خانوادگی" required error={errors.name}>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoFocus />
         </Field>
-        <Field label="شماره موبایل (نام کاربری)" required error={errors.phone}>
+        <Field tour="manager-phone" label="شماره موبایل (نام کاربری)" required error={errors.phone}>
           <Input dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={11} placeholder="09xxxxxxxxx" autoComplete="off" />
         </Field>
         {!self && (
-          <Field label={row ? "رمز عبور جدید" : "رمز عبور"} required={!row} error={errors.password} hint={row ? "خالی بگذارید تا رمز فعلی تغییر نکند. حداقل ۸ کاراکتر." : "حداقل ۸ کاراکتر"}>
+          <Field tour="manager-password" label={row ? "رمز عبور جدید" : "رمز عبور"} required={!row} error={errors.password} hint={row ? "خالی بگذارید تا رمز فعلی تغییر نکند. حداقل ۸ کاراکتر." : "حداقل ۸ کاراکتر"}>
             <div className="relative">
               <Input dir="ltr" type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} maxLength={72} autoComplete="new-password" className="pe-10" />
               <button type="button" onClick={() => setShow((s) => !s)} className="absolute inset-y-0 end-0 grid w-10 place-items-center text-muted-foreground hover:text-ink" aria-label={show ? "پنهان کردن رمز" : "نمایش رمز"}>
@@ -172,7 +174,7 @@ function ManagerDialog({ editing, self, onClose }: { editing: Row | "new" | null
         {self ? (
           <p className="rounded-xl bg-cream/70 px-4 py-3 text-xs leading-6 text-muted-foreground">رمز عبور خودتان را از صفحه‌ی «حساب من» تغییر دهید.</p>
         ) : (
-          <Switch checked={isActive} onChange={setIsActive} label="حساب فعال" description="مدیر غیرفعال نمی‌تواند وارد پنل شود." />
+          <Switch tour="manager-active" checked={isActive} onChange={setIsActive} label="حساب فعال" description="مدیر غیرفعال نمی‌تواند وارد پنل شود." />
         )}
       </form>
     </Modal>

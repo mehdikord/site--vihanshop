@@ -35,16 +35,17 @@ export function TestimonialsManager({ rows }: { rows: Row[] }) {
   return (
     <>
       <PageHeader
+        tour="testimonials"
         title="نظرات مشتریان"
         description={`نظرهایی که در بخش «از زبان مشتری‌ها» صفحه‌ی اصلی نمایش داده می‌شوند · ${toFa(active)} مورد فعال`}
         actions={
-          <Button onClick={() => setEditing("new")}>
+          <Button tour="new-testimonial" onClick={() => setEditing("new")}>
             <Plus /> نظر جدید
           </Button>
         }
       />
       {rows.length === 0 ? (
-        <Card>
+        <Card tour="testimonials-list">
           <EmptyState
             icon={Quote}
             title="هنوز نظری اضافه نشده"
@@ -57,9 +58,9 @@ export function TestimonialsManager({ rows }: { rows: Row[] }) {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {rows.map((r) => (
-            <Card key={r.id} className={cn("flex flex-col overflow-hidden transition", !r.isActive && "opacity-60")}>
+        <div data-tour="testimonials-list" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {rows.map((r, i) => (
+            <Card tour={i === 0 ? "testimonial-row" : undefined} key={r.id} className={cn("flex flex-col overflow-hidden transition", !r.isActive && "opacity-60")}>
               <div className={cn("relative flex-1 p-5", r.tone)}>
                 <Quote className="absolute end-4 top-4 size-8 text-ink/10" />
                 <Stars value={r.rating} />
@@ -71,14 +72,15 @@ export function TestimonialsManager({ rows }: { rows: Row[] }) {
                 {r.productName && <p className="mt-0.5 text-xs text-muted-foreground">خریدار {r.productName}</p>}
               </div>
               <div className="flex items-center gap-2 border-t border-border/70 bg-white px-4 py-2.5">
-                <Switch checked={r.isActive} disabled={toggle.pending} onChange={(v) => toggle.run(() => toggleTestimonialAction(r.id, v))} />
+                <Switch tour={i === 0 ? "testimonial-status" : undefined} checked={r.isActive} disabled={toggle.pending} onChange={(v) => toggle.run(() => toggleTestimonialAction(r.id, v))} />
                 <Badge tone={r.isActive ? "success" : "neutral"}>{r.isActive ? "نمایش" : "پنهان"}</Badge>
                 <span className="text-xs text-muted-foreground">ترتیب {toFa(r.sortOrder)}</span>
                 <span className="flex-1" />
-                <Button variant="ghost" size="icon-sm" aria-label={`ویرایش نظر ${r.name}`} onClick={() => setEditing(r)}>
+                <Button tour={i === 0 ? "testimonial-edit" : undefined} variant="ghost" size="icon-sm" aria-label={`ویرایش نظر ${r.name}`} onClick={() => setEditing(r)}>
                   <Pencil />
                 </Button>
                 <DeleteButton
+                  tour={i === 0 ? "testimonial-delete" : undefined}
                   action={() => deleteTestimonialAction(r.id)}
                   title={`حذف نظر «${r.name}»؟`}
                   className="grid size-8 place-items-center rounded-lg text-ink/60 transition hover:bg-destructive/10 hover:text-destructive"
@@ -140,30 +142,30 @@ function TestimonialDialog({ editing, onClose, nextOrder }: { editing: Row | "ne
       >
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="نام مشتری" required error={errors.name}>
+            <Field tour="testimonial-name" label="نام مشتری" required error={errors.name}>
               <Input value={f.name} onChange={(e) => set("name", e.target.value)} maxLength={100} autoFocus />
             </Field>
-            <Field label="شهر" error={errors.city}>
+            <Field tour="testimonial-city" label="شهر" error={errors.city}>
               <Input value={f.city} onChange={(e) => set("city", e.target.value)} maxLength={60} />
             </Field>
           </div>
-          <Field label="متن نظر" required error={errors.text} hint={`${toFa(f.text.length)} / ۱۰۰۰`}>
+          <Field tour="testimonial-text" label="متن نظر" required error={errors.text} hint={`${toFa(f.text.length)} / ۱۰۰۰`}>
             <Textarea value={f.text} onChange={(e) => set("text", e.target.value)} maxLength={1000} className="min-h-32" />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="محصول خریداری‌شده" error={errors.productName}>
+            <Field tour="testimonial-product" label="محصول خریداری‌شده" error={errors.productName}>
               <Input value={f.productName} onChange={(e) => set("productName", e.target.value)} maxLength={200} placeholder="اختیاری" />
             </Field>
-            <Field label="ترتیب نمایش" error={errors.sortOrder}>
+            <Field tour="testimonial-order" label="ترتیب نمایش" error={errors.sortOrder}>
               <Input type="number" dir="ltr" min={0} value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} />
             </Field>
           </div>
         </div>
         <div className="space-y-4">
-          <Field label="امتیاز" error={errors.rating}>
+          <Field tour="testimonial-rating" label="امتیاز" error={errors.rating}>
             <Stars value={f.rating} onChange={(v) => set("rating", v)} />
           </Field>
-          <Field label="رنگ کارت">
+          <Field tour="testimonial-tone" label="رنگ کارت">
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="رنگ کارت">
               {TONES.map((t) => (
                 <button
@@ -181,12 +183,12 @@ function TestimonialDialog({ editing, onClose, nextOrder }: { editing: Row | "ne
               ))}
             </div>
           </Field>
-          <div className={cn("rounded-2xl p-4 text-xs leading-6 text-ink/80", tone)}>
+          <div data-tour="testimonial-preview" className={cn("rounded-2xl p-4 text-xs leading-6 text-ink/80", tone)}>
             <Stars value={f.rating} />
             <p className="mt-2 line-clamp-4">{f.text || "پیش‌نمایش متن نظر…"}</p>
             <p className="mt-2 font-extrabold text-ink">{f.name || "نام مشتری"}</p>
           </div>
-          <Switch checked={f.isActive} onChange={(v) => set("isActive", v)} label="نمایش در صفحه‌ی اصلی" />
+          <Switch tour="testimonial-active" checked={f.isActive} onChange={(v) => set("isActive", v)} label="نمایش در صفحه‌ی اصلی" />
         </div>
       </form>
     </Modal>

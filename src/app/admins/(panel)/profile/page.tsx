@@ -17,7 +17,7 @@ export default async function ProfilePage() {
   });
   return (
     <>
-      <PageHeader title="حساب من" description="اطلاعات حساب، رمز عبور و دستگاه‌هایی که با آن‌ها وارد شده‌اید." />
+      <PageHeader tour="profile" title="حساب من" description="اطلاعات حساب، رمز عبور و دستگاه‌هایی که با آن‌ها وارد شده‌اید." />
       <ProfileForms
         me={{ name: me.name, phone: me.phone }}
         sessions={sessions.map((s) => ({
