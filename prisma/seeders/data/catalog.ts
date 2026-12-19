@@ -1,9 +1,9 @@
 /**
  * Real Vihan Shop catalog, provided by the shop owner (Telegram chat, 30 Nov 2026).
  *
- * - The category tree is the owner's own list (message of 30.11.2026 12:20) together with
- *   the additions for the drinkware group (12:22 / 12:39). The drinkware group uses the
- *   name the owner proposed: «ملزومات نوشیدنی».
+ * - The category tree is the owner's own list (message of 30.11.2026 12:20), the
+ *   additions for the drinkware group (12:22 / 12:39), and the dedicated
+ *   «ماگ، تراول ماگ و قمقمه» group requested on 19 Dec 2026.
  * - Images already live in the ArvanCloud bucket under the paths below; the seeder only
  *   registers them in the media library, so it does not need the original photos.
  *   Category tiles are crops of the shop's own shelf photos.
@@ -65,18 +65,27 @@ export const catalogCategories: CategorySpec[] = [
     ],
   },
   {
-    name: "ملزومات نوشیدنی",
-    slug: "drinkware",
-    tagline: "ماگ، تراول ماگ، لیوان، قمقمه و فلاسک، قوری و کتری، فرنچ پرس و پارچ",
+    name: "ماگ، تراول ماگ و قمقمه",
+    slug: "mugs-travel-mugs-water-flasks",
+    tagline: "ماگ، تراول ماگ و قمقمه برای خانه، محل کار و همراه داشتن نوشیدنی",
     tone: "bg-sand",
-    image: img("categories/images/drinkware.webp", 55716, 800, 800, "تراول ماگ و قمقمه در ویهان شاپ"),
+    image: img("categories/images/drinkware.webp", 55716, 800, 800, "ماگ، تراول ماگ و قمقمه در ویهان شاپ"),
     children: [
       { name: "ماگ", slug: "mugs" },
       { name: "تراول ماگ", slug: "travel-mugs" },
+      { name: "قمقمه", slug: "water-flasks" },
+    ],
+  },
+  {
+    name: "ملزومات نوشیدنی",
+    slug: "drinkware",
+    tagline: "لیوان، بطری آب و فلاسک، قوری و کتری، فرنچ پرس و پارچ",
+    tone: "bg-sand",
+    image: img("categories/images/drinkware.webp", 55716, 800, 800, "ملزومات نوشیدنی در ویهان شاپ"),
+    children: [
       { name: "لیوان", slug: "glasses" },
       { name: "لیوان دمنوش", slug: "tea-infuser-glasses" },
       { name: "لیوان اسموتی", slug: "smoothie-cups" },
-      { name: "قمقمه", slug: "water-flasks" },
       { name: "بطری آب", slug: "water-bottles" },
       { name: "فلاسک", slug: "thermos-flasks" },
       { name: "قوری و کتری", slug: "teapots-and-kettles" },

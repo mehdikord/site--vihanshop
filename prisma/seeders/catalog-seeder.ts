@@ -74,7 +74,7 @@ export async function catalogSeeder() {
     for (const [j, child] of c.children.entries()) {
       const row = await db.category.upsert({
         where: { slug: child.slug },
-        update: {},
+        update: { parentId: parent.id },
         create: { name: child.name, slug: child.slug, parentId: parent.id, tone: c.tone, sortOrder: j },
       });
       categoryIds.set(child.slug, row.id);

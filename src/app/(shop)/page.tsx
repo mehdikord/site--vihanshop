@@ -11,7 +11,7 @@ import { InstagramCta } from "@/components/home/instagram-cta";
 import { getBestsellers, getCategories, getDeals, getNewArrivals, getShelfProducts, getTestimonials } from "@/lib/server/catalog";
 
 const shelfTitles: Record<string, string> = {
-  drinkware: "وقت یک فنجان چای",
+  "mugs-travel-mugs-water-flasks": "وقت یک فنجان چای",
   dinnerware: "برای میز غذاخوری",
   "storage-and-organization": "نظم در آشپزخانه",
 };
