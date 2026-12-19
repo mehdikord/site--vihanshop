@@ -33,11 +33,23 @@ const links = [
 const categoryIcons: Record<string, LucideIcon> = {
   "serving-ware": HandPlatter,
   dinnerware: Utensils,
+  "mugs-travel-mugs-water-flasks": CupSoda,
   drinkware: CupSoda,
   "cookware-and-tools": CookingPot,
   "storage-and-organization": Boxes,
   "kitchen-essentials": SprayCan,
   "home-accessories": Flower2,
+};
+
+const categoryBarLabels: Record<string, string> = {
+  "serving-ware": "ظروف پذیرایی",
+  dinnerware: "ظروف غذاخوری",
+  "mugs-travel-mugs-water-flasks": "ماگ و تراول ماگ",
+  drinkware: "ملزومات نوشیدنی",
+  "cookware-and-tools": "ابزار پخت‌وپز",
+  "storage-and-organization": "نگهداری و نظم‌دهی",
+  "kitchen-essentials": "لوازم آشپزخانه",
+  "home-accessories": "اکسسوری منزل",
 };
 
 function ServiceBar() {
@@ -106,23 +118,24 @@ function ShoppingActions() {
 function CategoryBar({ categories }: { categories: CategoryItem[] }) {
   return (
     <nav aria-label="ناوبری اصلی" className="hidden border-b border-coral/10 bg-[#f1f5ee] lg:block print:hidden">
-      <div className="container-x flex h-12 items-center gap-3 xl:gap-4">
-        <Link href="/products" className="flex shrink-0 items-center gap-1.5 border-e pe-3 text-xs font-extrabold text-coral-dark hover:text-coral xl:pe-4 xl:text-sm">
+      <div className="container-x flex h-12 items-center gap-2 2xl:gap-4">
+        <Link href="/products" className="flex shrink-0 items-center gap-1.5 border-e pe-3 text-xs font-extrabold whitespace-nowrap text-coral-dark hover:text-coral 2xl:pe-4 2xl:text-sm">
           همه محصولات <ArrowLeft className="size-4" />
         </Link>
-        <div className="no-scrollbar flex min-w-0 flex-1 items-center justify-between gap-2 overflow-x-auto overscroll-x-contain">
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center justify-between gap-3 overflow-x-auto overscroll-x-contain px-1">
           {categories.map((category) => {
             const Icon = categoryIcons[category.slug] ?? LayoutGrid;
             return (
               <Link key={category.slug} href={`/products?category=${encodeURIComponent(category.slug)}`} prefetch={false}
-                className="flex h-12 shrink-0 items-center gap-1 border-b-2 border-transparent text-xs font-semibold text-ink transition-colors hover:border-coral hover:text-coral focus-visible:border-coral xl:text-sm">
-                <Icon className="hidden size-4 text-coral min-[1180px]:block" />{category.name}
+                className="flex h-12 shrink-0 items-center gap-1.5 border-b-2 border-transparent text-xs font-semibold whitespace-nowrap text-ink transition-colors hover:border-coral hover:text-coral focus-visible:border-coral 2xl:text-sm">
+                <Icon className="hidden size-4 shrink-0 text-coral min-[1500px]:block" />
+                {categoryBarLabels[category.slug] ?? category.name}
               </Link>
             );
           })}
         </div>
-        <Link href="/products?deal=1" className="flex shrink-0 items-center gap-1.5 rounded-[0.7rem] bg-white px-2 py-2 text-xs font-extrabold text-coral-dark ring-1 ring-coral/15 transition-colors hover:bg-coral-soft xl:px-3 xl:text-sm">
-          <BadgePercent className="size-4" />تخفیف‌های ویژه
+        <Link href="/products?deal=1" className="flex shrink-0 items-center gap-1.5 rounded-[0.7rem] bg-white px-2 py-2 text-xs font-extrabold whitespace-nowrap text-coral-dark ring-1 ring-coral/15 transition-colors hover:bg-coral-soft 2xl:px-3 2xl:text-sm">
+          <BadgePercent className="size-4 shrink-0" />تخفیف‌های ویژه
         </Link>
       </div>
     </nav>
