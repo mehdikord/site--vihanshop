@@ -14,9 +14,9 @@ export function Categories({ categories }: { categories: CategoryItem[] }) {
       </div>
       <div className="grid grid-cols-4 gap-x-3 gap-y-4 sm:gap-5 md:grid-cols-8">
         {categories.map((c) => (
-          <Link key={c.slug} href={`/products?category=${c.slug}`} className="group flex flex-col items-center gap-2 text-center hover:text-coral">
-            <span className="relative block aspect-square w-full max-w-32 overflow-hidden rounded-full bg-sand ring-1 ring-border ring-offset-2 ring-offset-background transition group-hover:ring-coral">
-              {c.image && <Image src={c.image} alt="" fill sizes="(min-width: 768px) 128px, 22vw" className="object-cover" />}
+          <Link key={c.slug} href={`/products?category=${c.slug}`} className="group flex flex-col items-center gap-2.5 text-center transition-colors hover:text-coral">
+            <span className="relative block aspect-square w-full max-w-36 overflow-hidden rounded-lg bg-sand ring-1 ring-border transition-shadow group-hover:shadow-md group-hover:ring-coral md:rounded-xl">
+              {c.image && <Image src={c.image} alt="" fill sizes="(min-width: 1344px) 144px, (min-width: 768px) 12vw, (min-width: 640px) 144px, 22vw" className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105" />}
             </span>
             <span className="text-xs leading-5 font-bold sm:text-sm">{c.name}</span>
           </Link>
